@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+*.iml
+.kotlin/
+kotlin-js-store/*
+!kotlin-js-store/wasm/
+kotlin-js-store/wasm/*
+!kotlin-js-store/wasm/yarn.lock
