@@ -79,5 +79,49 @@ object CatalogoOperacoes {
                 Operacao("OpenAPI", "GET /v3/api-docs · público") { openapi().resumir() },
             ),
         ),
+        SecaoOperacoes(
+            "Conta",
+            listOf(
+                Operacao(
+                    "Login", "POST /api/v1/auth/login · salva tokens em memória",
+                    listOf(campo("email", "e-mail"), campo("senha", "senha", secreto = true)),
+                ) { p ->
+                    val token = login(p.v("email"), p.v("senha"))
+                    "Tokens salvos em memória.\n${formatar(token)}"
+                },
+                Operacao(
+                    "Renovar token", "POST /api/v1/auth/refresh · rotação de uso único",
+                    listOf(campo("refreshToken", "refresh token (opcional se já logado)")),
+                ) { p -> formatar(refresh(p.opcional("refreshToken"))) },
+                Operacao("Logout", "POST /api/v1/auth/logout · revoga refresh tokens") {
+                    logout()
+                    "Sessão encerrada no servidor e em memória."
+                },
+                Operacao(
+                    "Cadastro", "POST /api/v1/usuarios/cadastro · e-mail institucional",
+                    listOf(
+                        campo("nome", "nome"),
+                        campo("email", "e-mail institucional"),
+                        campo("senha", "senha forte", secreto = true),
+                    ),
+                ) { p -> formatar(cadastro(p.v("nome"), p.v("email"), p.v("senha"))) },
+                Operacao(
+                    "Verificar e-mail", "POST /api/v1/usuarios/verificar-email",
+                    listOf(campo("token", "token do e-mail")),
+                ) { p -> verificarEmail(p.v("token")); "E-mail verificado." },
+                Operacao(
+                    "Reenviar verificação", "POST /api/v1/usuarios/reenviar-verificacao",
+                    listOf(campo("email", "e-mail")),
+                ) { p -> reenviarVerificacao(p.v("email")); "Solicitação processada." },
+                Operacao(
+                    "Recuperar senha", "POST /api/v1/usuarios/recuperar-senha",
+                    listOf(campo("email", "e-mail")),
+                ) { p -> recuperarSenha(p.v("email")); "Solicitação processada." },
+                Operacao(
+                    "Redefinir senha", "POST /api/v1/usuarios/redefinir-senha",
+                    listOf(campo("token", "token do e-mail"), campo("novaSenha", "nova senha", secreto = true)),
+                ) { p -> redefinirSenha(p.v("token"), p.v("novaSenha")); "Senha redefinida." },
+            ),
+        ),
     )
 }
