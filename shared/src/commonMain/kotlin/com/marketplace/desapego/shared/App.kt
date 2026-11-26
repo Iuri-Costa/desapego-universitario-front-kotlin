@@ -1,5 +1,6 @@
 package com.marketplace.desapego.shared
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,9 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,35 +32,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.launch
-
-private enum class Modo {
-    TODOS,
-    MEUS,
-}
-
-private const val PNG_TESTE_BASE64 =
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-
-@OptIn(ExperimentalEncodingApi::class)
-private val PNG_TESTE: ByteArray by lazy { Base64.decode(PNG_TESTE_BASE64) }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App() {
     val api = remember { Api() }
+    val secoes = remember { CatalogoOperacoes.secoes }
 
-    var anuncios by remember { mutableStateOf<List<AnuncioDto>>(emptyList()) }
     var statusApi by remember { mutableStateOf("verificando...") }
-    var modo by remember { mutableStateOf(Modo.TODOS) }
+    var secaoAtual by remember { mutableIntStateOf(0) }
     var logado by remember { mutableStateOf(api.logado) }
-    var emailLogado by remember { mutableStateOf("") }
-    var erro by remember { mutableStateOf<String?>(null) }
-    var carregando by remember { mutableStateOf(true) }
-    var tentativa by remember { mutableIntStateOf(0) }
+    var vitrine by remember { mutableStateOf<List<AnuncioDto>>(emptyList()) }
+    var vitrineErro by remember { mutableStateOf<String?>(null) }
+    var recarregarVitrine by remember { mutableIntStateOf(0) }
 
     DisposableEffect(Unit) {
         onDispose { api.fechar() }
@@ -67,22 +55,19 @@ fun App() {
 
     LaunchedEffect(Unit) {
         statusApi = try {
-            val saúde = api.health()
-            if (saúde.status.equals("ok", ignoreCase = true)) "online" else saúde.status
+            val saude = api.health()
+            if (saude.status.equals("ok", ignoreCase = true)) "online" else saude.status
         } catch (e: Exception) {
             "offline: ${e.message ?: "erro desconhecido"}"
         }
     }
 
-    LaunchedEffect(modo, tentativa, logado) {
-        carregando = true
-        erro = null
+    LaunchedEffect(recarregarVitrine) {
         try {
-            anuncios = if (logado && modo == Modo.MEUS) api.meusAnuncios() else api.listarAnuncios()
+            vitrine = api.buscarAnuncios(FiltroAnuncio(size = 8)).content
+            vitrineErro = null
         } catch (e: Exception) {
-            erro = e.message ?: "Não foi possível carregar os anúncios."
-        } finally {
-            carregando = false
+            vitrineErro = e.message ?: "Não foi possível carregar os anúncios."
         }
     }
 
@@ -90,10 +75,18 @@ fun App() {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("Desapego Universitário") },
+                    title = {
+                        Column {
+                            Text("Desapego Universitário")
+                            Text(
+                                "v$appVersion · API ${ApiConfig.API_VERSION} · ${platformName()}",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    },
                     actions = {
                         Text(
-                            text = "${platformName()} · API $statusApi",
+                            text = "API $statusApi",
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -102,9 +95,7 @@ fun App() {
             },
         ) { padding ->
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -112,83 +103,66 @@ fun App() {
                     CartaoSessao(
                         api = api,
                         logado = logado,
-                        emailLogado = emailLogado,
-                        aoLogar = { email ->
-                            emailLogado = email
-                            logado = true
-                            modo = Modo.TODOS
+                        aoSessaoMudar = {
+                            logado = api.logado
+                            recarregarVitrine++
                         },
-                        aoSair = {
-                            logado = false
-                            modo = Modo.TODOS
-                            anuncios = emptyList()
-                            tentativa++
-                        },
-                        aoErro = { mensagem -> erro = mensagem },
                     )
                 }
 
-                if (logado) {
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                item {
+                    Text("Console da API v1", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Escolha uma seção, informe os parâmetros e execute. " +
+                            "As respostas são exibidas em texto.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        secoes.forEachIndexed { indice, secao ->
                             Button(
-                                onClick = { modo = Modo.TODOS },
-                                enabled = modo != Modo.TODOS,
-                                modifier = Modifier.weight(1f),
+                                onClick = { secaoAtual = indice },
+                                enabled = indice != secaoAtual,
                             ) {
-                                Text("Todos os anúncios")
-                            }
-                            Button(
-                                onClick = { modo = Modo.MEUS },
-                                enabled = modo != Modo.MEUS,
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text("Meus anúncios")
+                                Text(secao.titulo)
                             }
                         }
-                    }
-
-                    item {
-                        CartaoUpload(
-                            api = api,
-                            aoEnviar = { mensagem -> erro = mensagem },
-                        )
                     }
                 }
 
-                when {
-                    carregando -> item {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            CircularProgressIndicator()
-                            Text("Carregando anúncios...", modifier = Modifier.padding(top = 8.dp))
-                        }
-                    }
+                items(secoes[secaoAtual].operacoes, key = { "${secaoAtual}-${it.titulo}" }) { operacao ->
+                    CartaoOperacao(
+                        api = api,
+                        operacao = operacao,
+                        aoExecutar = {
+                            logado = api.logado
+                            recarregarVitrine++
+                        },
+                    )
+                }
 
-                    erro != null -> item {
-                        val mensagem = erro!!
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text("Erro: $mensagem")
-                            Button(onClick = { tentativa++ }, modifier = Modifier.padding(top = 8.dp)) {
-                                Text("Tentar novamente")
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text("Vitrine pública", style = MaterialTheme.typography.titleMedium)
+                                Button(onClick = { recarregarVitrine++ }) { Text("Recarregar") }
                             }
+                            vitrineErro?.let { Text("Erro: $it") }
+                            if (vitrine.isEmpty() && vitrineErro == null) {
+                                Text("Nenhum anúncio em ${api.baseUrl}${ApiConfig.API_PREFIX}.")
+                            }
+                            vitrine.forEach { CartaoAnuncio(it) }
                         }
-                    }
-
-                    anuncios.isEmpty() -> item {
-                        Text("Nenhum anúncio encontrado em ${api.baseUrl}.")
-                    }
-
-                    else -> items(anuncios, key = { it.id }) { anuncio ->
-                        CartaoAnuncio(anuncio)
                     }
                 }
             }
@@ -200,157 +174,169 @@ fun App() {
 private fun CartaoSessao(
     api: Api,
     logado: Boolean,
-    emailLogado: String,
-    aoLogar: (String) -> Unit,
-    aoSair: () -> Unit,
-    aoErro: (String) -> Unit,
+    aoSessaoMudar: () -> Unit,
 ) {
     val escopo = rememberCoroutineScope()
-    var email by remember { mutableStateOf(emailLogado) }
+    var email by remember { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
+    var erro by remember { mutableStateOf<String?>(null) }
     var ocupado by remember { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             if (logado) {
-                Text("Logado como $emailLogado", style = MaterialTheme.typography.titleMedium)
-                Button(onClick = {
-                    api.logout()
-                    senha = ""
-                    aoSair()
-                }) {
-                    Text("Sair")
-                }
-                return@Column
-            }
-
-            Text("Entrar", style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("E-mail") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
-            OutlinedTextField(
-                value = senha,
-                onValueChange = { senha = it },
-                label = { Text("Senha") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
-            Button(
-                onClick = {
-                    ocupado = true
-                    escopo.launch {
-                        try {
-                            api.login(email, senha)
-                            aoLogar(email.trim())
-                        } catch (e: Exception) {
-                            aoErro(e.message ?: "Não foi possível entrar.")
-                        } finally {
-                            ocupado = false
+                Text("Sessão ativa", style = MaterialTheme.typography.titleMedium)
+                Text("Access: ${api.tokenResumo}", style = MaterialTheme.typography.bodySmall)
+                Text("Refresh: ${api.refreshResumo}", style = MaterialTheme.typography.bodySmall)
+                Button(
+                    onClick = {
+                        ocupado = true
+                        escopo.launch {
+                            try {
+                                api.logout()
+                                senha = ""
+                                erro = null
+                                aoSessaoMudar()
+                            } catch (e: Exception) {
+                                erro = e.message ?: "Não foi possível sair."
+                                aoSessaoMudar()
+                            } finally {
+                                ocupado = false
+                            }
                         }
-                    }
-                },
-                enabled = !ocupado && email.isNotBlank() && senha.isNotBlank(),
-                modifier = Modifier.padding(top = 12.dp),
-            ) {
-                Text(if (ocupado) "Entrando..." else "Entrar")
+                    },
+                    enabled = !ocupado,
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    Text(if (ocupado) "Saindo..." else "Sair")
+                }
+            } else {
+                Text("Entrar", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("E-mail") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                OutlinedTextField(
+                    value = senha,
+                    onValueChange = { senha = it },
+                    label = { Text("Senha") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Button(
+                    onClick = {
+                        ocupado = true
+                        erro = null
+                        escopo.launch {
+                            try {
+                                api.login(email, senha)
+                                senha = ""
+                                aoSessaoMudar()
+                            } catch (e: Exception) {
+                                erro = e.message ?: "Não foi possível entrar."
+                            } finally {
+                                ocupado = false
+                            }
+                        }
+                    },
+                    enabled = !ocupado && email.isNotBlank() && senha.isNotBlank(),
+                    modifier = Modifier.padding(top = 12.dp),
+                ) {
+                    Text(if (ocupado) "Entrando..." else "Entrar")
+                }
             }
+            erro?.let { Text("Erro: $it", modifier = Modifier.padding(top = 8.dp)) }
         }
     }
 }
 
 @Composable
-private fun CartaoUpload(
+private fun CartaoOperacao(
     api: Api,
-    aoEnviar: (String) -> Unit,
+    operacao: Operacao,
+    aoExecutar: () -> Unit,
 ) {
     val escopo = rememberCoroutineScope()
-    var anuncioId by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf<String?>(null) }
-    var mensagem by remember { mutableStateOf<String?>(null) }
-    var ocupado by remember { mutableStateOf(false) }
+    var valores by remember(operacao.titulo) {
+        mutableStateOf(operacao.campos.associate { it.chave to it.valorInicial })
+    }
+    var resposta by remember(operacao.titulo) { mutableStateOf<String?>(null) }
+    var erro by remember(operacao.titulo) { mutableStateOf<String?>(null) }
+    var ocupado by remember(operacao.titulo) { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Enviar imagem de teste", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Gera um PNG 1x1 e envia para o anúncio informado. A URL retornada já é a pública do R2.",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            OutlinedTextField(
-                value = anuncioId,
-                onValueChange = { anuncioId = it },
-                label = { Text("ID do anúncio") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
+            Text(operacao.titulo, style = MaterialTheme.typography.titleMedium)
+            Text(operacao.descricao, style = MaterialTheme.typography.bodySmall)
+
+            operacao.campos.forEach { campo ->
+                OutlinedTextField(
+                    value = valores[campo.chave].orEmpty(),
+                    onValueChange = { valores = valores + (campo.chave to it) },
+                    label = { Text(campo.rotulo) },
+                    singleLine = true,
+                    visualTransformation = if (campo.secreto) {
+                        PasswordVisualTransformation()
+                    } else {
+                        VisualTransformation.None
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+            }
+
             Button(
                 onClick = {
                     ocupado = true
-                    mensagem = null
-                    url = null
+                    resposta = null
+                    erro = null
                     escopo.launch {
                         try {
-                            val imagens = api.enviarImagem(
-                                anuncioId = anuncioId,
-                                nomeArquivo = "teste.png",
-                                conteudo = PNG_TESTE,
-                            )
-                            url = imagens.firstOrNull()?.url
-                            if (url == null) mensagem = "O backend não retornou nenhuma imagem."
+                            resposta = operacao.executar.invoke(api, valores)
+                            aoExecutar()
                         } catch (e: Exception) {
-                            mensagem = e.message ?: "Não foi possível enviar a imagem."
+                            erro = e.message ?: "Falha ao executar a operação."
                         } finally {
                             ocupado = false
                         }
                     }
                 },
-                enabled = !ocupado && anuncioId.isNotBlank(),
+                enabled = !ocupado,
                 modifier = Modifier.padding(top = 12.dp),
             ) {
-                Text(if (ocupado) "Enviando..." else "Enviar PNG")
+                Text(if (ocupado) "Executando..." else "Executar")
             }
-            url?.let { Text("URL: $it", modifier = Modifier.padding(top = 8.dp)) }
-            mensagem?.let { Text("Erro: $it", modifier = Modifier.padding(top = 8.dp)) }
+
+            resposta?.let {
+                Text("Resposta:", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+            erro?.let {
+                Text(
+                    "Erro: $it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun CartaoAnuncio(anuncio: AnuncioDto) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    Card(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(anuncio.titulo, fontWeight = FontWeight.Bold)
+            Text(anuncio.preco?.let { "R$ $it" } ?: "Grátis / a combinar")
             Text(
-                text = anuncio.titulo,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = anuncio.preco?.let { "R$ $it" } ?: "Grátis / a combinar",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = listOf(anuncio.categoria, anuncio.condicao, anuncio.campus)
+                listOf(anuncio.categoria, anuncio.condicao, anuncio.campus, anuncio.status)
                     .filter { it.isNotBlank() }
                     .joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
-            )
-            if (!anuncio.descricao.isNullOrBlank()) {
-                Text(
-                    text = anuncio.descricao,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            Text(
-                text = "📷 ${anuncio.imagens.size} foto(s)",
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }
