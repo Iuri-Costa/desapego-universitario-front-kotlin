@@ -312,5 +312,25 @@ object CatalogoOperacoes {
                 },
             ),
         ),
+        SecaoOperacoes(
+            "Notificações",
+            listOf(
+                Operacao("Listar", "GET /api/v1/notificacoes", camposPaginacao()) { p ->
+                    formatar(notificacoes(p.numero("page"), p.numero("size", 20)))
+                },
+                Operacao("Não lidas", "GET /api/v1/notificacoes/nao-lidas") { formatar(notificacoesNaoLidas()) },
+                Operacao("Marcar como lida", "PATCH /api/v1/notificacoes/{id}/lida", listOf(campoId())) { p ->
+                    formatar(marcarNotificacaoLida(p.v("id")))
+                },
+                Operacao(
+                    "Registrar dispositivo", "POST /api/v1/notificacoes/dispositivo · token FCM",
+                    listOf(campo("token", "token FCM")),
+                ) { p -> registrarDispositivo(p.v("token")); "Dispositivo registrado." },
+                Operacao(
+                    "Remover dispositivo", "DELETE /api/v1/notificacoes/dispositivo · token FCM",
+                    listOf(campo("token", "token FCM")),
+                ) { p -> removerDispositivo(p.v("token")); "Dispositivo removido." },
+            ),
+        ),
     )
 }
