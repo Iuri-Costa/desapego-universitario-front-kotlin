@@ -234,5 +234,19 @@ object CatalogoOperacoes {
                 ) { p -> excluirImagem(p.v("id"), p.v("imagemId")); "Imagem removida." },
             ),
         ),
+        SecaoOperacoes(
+            "Favoritos",
+            listOf(
+                Operacao("Favoritar", "POST /api/v1/anuncios/{id}/favoritos", listOf(campoId())) { p ->
+                    formatar(favoritar(p.v("id")))
+                },
+                Operacao("Desfavoritar", "DELETE /api/v1/anuncios/{id}/favoritos", listOf(campoId())) { p ->
+                    desfavoritar(p.v("id")); "Favorito removido."
+                },
+                Operacao("Meus favoritos", "GET /api/v1/usuarios/me/favoritos", camposPaginacao()) { p ->
+                    formatar(meusFavoritos(p.numero("page"), p.numero("size", 20)))
+                },
+            ),
+        ),
     )
 }
