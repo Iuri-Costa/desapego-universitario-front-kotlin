@@ -142,5 +142,97 @@ object CatalogoOperacoes {
                 },
             ),
         ),
+        SecaoOperacoes(
+            "Anúncios",
+            listOf(
+                Operacao(
+                    "Buscar anúncios", "GET /api/v1/anuncios · público, com filtros e ordenação",
+                    listOf(
+                        campo("q", "q (texto)"), campo("categoria", "categoria"), campo("tipo", "tipo"),
+                        campo("condicao", "condicao"), campo("campus", "campus"), campo("status", "status"),
+                        campo("precoMin", "precoMin"), campo("precoMax", "precoMax"),
+                    ) + camposPaginacao() + listOf(campo("sort", "sort", "criadoEm,desc")),
+                ) { p ->
+                    formatar(
+                        buscarAnuncios(
+                            FiltroAnuncio(
+                                q = p.opcional("q"), categoria = p.opcional("categoria"),
+                                tipo = p.opcional("tipo"), condicao = p.opcional("condicao"),
+                                campus = p.opcional("campus"), status = p.opcional("status"),
+                                precoMin = p.decimal("precoMin"), precoMax = p.decimal("precoMax"),
+                                page = p.numero("page"), size = p.numero("size", 20),
+                                sort = p.v("sort").ifBlank { "criadoEm,desc" },
+                            ),
+                        ),
+                    )
+                },
+                Operacao("Detalhe", "GET /api/v1/anuncios/{id} · público", listOf(campoId())) { p ->
+                    formatar(anuncio(p.v("id")))
+                },
+                Operacao(
+                    "Por categoria", "GET /api/v1/anuncios/categoria/{categoria} · público",
+                    listOf(campo("categoria", "categoria (ex.: LIVROS)")),
+                ) { p -> formatar(anunciosPorCategoria(p.v("categoria"))) },
+                Operacao("Criar", "POST /api/v1/anuncios · Bearer", camposAnuncio) { p ->
+                    formatar(
+                        criarAnuncio(
+                            AnuncioRequestDto(
+                                titulo = p.v("titulo"), preco = p.decimal("preco") ?: 0.0,
+                                categoria = p.v("categoria"), descricao = p.opcional("descricao"),
+                                tipo = p.opcional("tipo"), condicao = p.opcional("condicao"),
+                                campus = p.opcional("campus"), localRetirada = p.opcional("localRetirada"),
+                                contato = p.opcional("contato"),
+                            ),
+                        ),
+                    )
+                },
+                Operacao("Substituir (PUT)", "PUT /api/v1/anuncios/{id} · dono, somente ATIVO", listOf(campoId()) + camposAnuncio) { p ->
+                    formatar(
+                        atualizarAnuncio(
+                            p.v("id"),
+                            AnuncioRequestDto(
+                                titulo = p.v("titulo"), preco = p.decimal("preco") ?: 0.0,
+                                categoria = p.v("categoria"), descricao = p.opcional("descricao"),
+                                tipo = p.opcional("tipo"), condicao = p.opcional("condicao"),
+                                campus = p.opcional("campus"), localRetirada = p.opcional("localRetirada"),
+                                contato = p.opcional("contato"),
+                            ),
+                        ),
+                    )
+                },
+                Operacao("Editar parcial (PATCH)", "PATCH /api/v1/anuncios/{id} · dono, somente ATIVO", listOf(campoId()) + camposAnuncio) { p ->
+                    formatar(
+                        patchAnuncio(
+                            p.v("id"),
+                            AnuncioPatchDto(
+                                titulo = p.opcional("titulo"), preco = p.decimal("preco"),
+                                categoria = p.opcional("categoria"), descricao = p.opcional("descricao"),
+                                tipo = p.opcional("tipo"), condicao = p.opcional("condicao"),
+                                campus = p.opcional("campus"), localRetirada = p.opcional("localRetirada"),
+                                contato = p.opcional("contato"),
+                            ),
+                        ),
+                    )
+                },
+                Operacao("Excluir", "DELETE /api/v1/anuncios/{id} · soft delete", listOf(campoId())) { p ->
+                    excluirAnuncio(p.v("id")); "Anúncio removido."
+                },
+                Operacao(
+                    "Enviar imagem de teste", "POST /api/v1/anuncios/{id}/imagens · PNG 1x1",
+                    listOf(campoId()),
+                ) { p -> formatar(enviarImagem(p.v("id"), "teste.png", PNG_TESTE)) },
+                Operacao("Listar imagens", "GET /api/v1/anuncios/{id}/imagens · dono", listOf(campoId())) { p ->
+                    formatar(imagens(p.v("id")))
+                },
+                Operacao(
+                    "Definir capa", "PATCH /api/v1/anuncios/{id}/imagens/{imagemId}/capa",
+                    listOf(campoId(), campo("imagemId", "imagemId (UUID)")),
+                ) { p -> formatar(definirCapa(p.v("id"), p.v("imagemId"))) },
+                Operacao(
+                    "Remover imagem", "DELETE /api/v1/anuncios/{id}/imagens/{imagemId}",
+                    listOf(campoId(), campo("imagemId", "imagemId (UUID)")),
+                ) { p -> excluirImagem(p.v("id"), p.v("imagemId")); "Imagem removida." },
+            ),
+        ),
     )
 }
