@@ -4,81 +4,42 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.client.request.post
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.request.request
 import io.ktor.client.request.setBody
-import io.ktor.http.HttpHeaders
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
 import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-object ApiConfig {
-    const val DEFAULT_BASE_URL = "https://desapego-universitario-be.onrender.com"
-}
-
-@Serializable
-data class HealthDto(
-    val status: String = "",
-)
-
-@Serializable
-data class LoginRequest(
-    val email: String,
-    val senha: String,
-)
-
-@Serializable
-data class RefreshRequest(
-    val refreshToken: String,
-)
-
-@Serializable
-data class TokenResponseDto(
-    val accessToken: String = "",
-    val refreshToken: String = "",
-    val tipo: String = "Bearer",
-    val expiresIn: Long = 0,
-)
-
-@Serializable
-data class ImagemDto(
-    val id: String = "",
-    val url: String = "",
-    val ordem: Int = 0,
-    val capa: Boolean = false,
-)
-
-@Serializable
-data class AnuncioDto(
-    val id: String = "",
-    val titulo: String = "",
-    val preco: Double? = null,
-    val descricao: String? = null,
-    val imagem: String? = null,
-    val categoria: String = "",
-    val contato: String? = null,
-    val tipo: String = "",
-    val condicao: String = "",
-    val status: String = "",
-    val campus: String = "",
-    val localRetirada: String? = null,
-    val criadoEm: String = "",
-    val imagens: List<ImagemDto> = emptyList(),
-)
-
-@Serializable
-data class PaginadoDto<T : Any>(
-    val content: List<T> = emptyList(),
+/** Filtros de `GET /api/v1/anuncios`.Valores em branco são ignorados. */
+data class FiltroAnuncio(
+    val q: String? = null,
+    val categoria: String? = null,
+    val tipo: String? = null,
+    val precoMin: Double? = null,
+    val precoMax: Double? = null,
+    val condicao: String? = null,
+    val campus: String? = null,
+    val status: String? = null,
     val page: Int = 0,
-    val size: Int = 0,
-    val totalElements: Long = 0,
-    val totalPages: Int = 0,
+    val size: Int = 20,
+    val sort: String = "criadoEm,desc",
 )
 
+/**
+ * Cliente Ktor da API v1. Toda chamada de negócio usa o prefixo [ApiConfig.API_PREFIX];
+ * rotas de infraestrutura (health, actuator e OpenAPI) não são versionadas.
+ */
 class Api(
     baseUrl: String? = null,
 ) {
@@ -90,75 +51,129 @@ class Api(
     private var refreshToken: String? = null
 
     val logado: Boolean get() = accessToken != null
+    val tokenResumo: String get() = resumo(accessToken)
+    val refreshResumo: String get() = resumo(refreshToken)
+
+    private val formatoJson = Json {
+        ignoreUnknownKeys = true // política v1: campos novos na resposta não quebram o cliente
+        encodeDefaults = false // PATCH omite campos não enviados
+        coerceInputValues = true // valores nulos inesperados caem no default do DTO
+    }
 
     private val client = HttpClient {
         install(ContentNegotiation) {
-            json(
-                Json {
-                    ignoreUnknownKeys = true
-                },
-            )
+            json(formatoJson)
         }
     }
 
-    suspend fun health(): HealthDto = client.get("$baseUrl/healthz").body()
+    private fun v1(caminho: String): String = "$baseUrl${ApiConfig.API_PREFIX}$caminho"
 
-    suspend fun listarAnuncios(): List<AnuncioDto> {
-        val resposta: PaginadoDto<AnuncioDto> =
-            client.get("$baseUrl/api/v1/anuncios?page=0&size=20").body()
-        return resposta.content
-    }
+    private fun infra(caminho: String): String = "$baseUrl$caminho"
 
-    suspend fun login(email: String, senha: String): TokenResponseDto {
-        val resposta: TokenResponseDto = client.post("$baseUrl/api/v1/auth/login") {
-            setBody(LoginRequest(email.trim(), senha))
-        }.body()
-        salvarTokens(resposta)
-        return resposta
-    }
-
-    suspend fun refresh(): TokenResponseDto {
-        val token = refreshToken ?: error("Faça login antes de atualizar o token.")
-        val resposta: TokenResponseDto = client.post("$baseUrl/api/v1/auth/refresh") {
-            setBody(RefreshRequest(token))
-        }.body()
-        salvarTokens(resposta)
-        return resposta
-    }
-
-    fun logout() {
-        accessToken = null
-        refreshToken = null
-    }
-
-    suspend fun meusAnuncios(): List<AnuncioDto> {
-        val resposta: PaginadoDto<AnuncioDto> = client.get(
-            "$baseUrl/api/v1/usuarios/me/anuncios?page=0&size=20",
-        ) {
-            autorizar()
-        }.body()
-        return resposta.content
-    }
-
-    suspend fun enviarImagem(
-        anuncioId: String,
-        nomeArquivo: String,
-        conteudo: ByteArray,
-        contentType: String = "image/png",
-    ): List<ImagemDto> = client.submitFormWithBinaryData(
-        url = "$baseUrl/api/v1/anuncios/${anuncioId.trim()}/imagens",
-        formData = formData {
-            append("imagens", conteudo, Headers.build {
-                append(HttpHeaders.ContentType, contentType)
-                append(HttpHeaders.ContentDisposition, "filename=\"$nomeArquivo\"")
-            })
-        },
-    ) {
-        autorizar()
-    }.body()
+    private fun resumo(token: String?): String = token?.let {
+        if (it.length > 18) "${it.take(10)}…${it.takeLast(8)}" else it
+    } ?: "—"
 
     private fun HttpRequestBuilder.autorizar() {
         accessToken?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+    }
+
+    private fun HttpRequestBuilder.param(nome: String, valor: String?) {
+        if (!valor.isNullOrBlank()) parameter(nome, valor)
+    }
+
+    private fun HttpRequestBuilder.param(nome: String, valor: Int?) {
+        if (valor != null) parameter(nome, valor)
+    }
+
+    private fun HttpRequestBuilder.param(nome: String, valor: Double?) {
+        if (valor != null) parameter(nome, valor)
+    }
+
+    private inline fun <reified T> HttpRequestBuilder.corpoJson(corpo: T) {
+        contentType(ContentType.Application.Json)
+        setBody(corpo)
+    }
+
+    private suspend fun enviar(
+        url: String,
+        metodo: HttpMethod,
+        autorizado: Boolean,
+        configurar: HttpRequestBuilder.() -> Unit,
+    ): HttpResponse = client.request(url) {
+        this.method = metodo
+        if (autorizado) autorizar()
+        configurar()
+    }
+
+    /** Executa a requisição e renova o access token uma vez em caso de 401. */
+    private suspend fun executar(
+        url: String,
+        metodo: HttpMethod,
+        autorizado: Boolean = true,
+        renovar: Boolean = true,
+        configurar: HttpRequestBuilder.() -> Unit = {},
+    ): HttpResponse {
+        var resposta = enviar(url, metodo, autorizado, configurar)
+        if (renovar && autorizado && resposta.status == HttpStatusCode.Unauthorized && refreshToken != null) {
+            try {
+                refresh()
+            } catch (_: Exception) {
+                logoutLocal()
+            }
+            resposta = enviar(url, metodo, autorizado, configurar)
+        }
+        return resposta
+    }
+
+    private suspend fun erro(resposta: HttpResponse): ApiException {
+        val texto = try {
+            resposta.body<String>()
+        } catch (_: Exception) {
+            ""
+        }
+        val dto = try {
+            formatoJson.decodeFromString<ErroResponseDto>(texto)
+        } catch (_: Exception) {
+            ErroResponseDto(
+                status = resposta.status.value,
+                mensagem = texto.takeIf { it.isNotBlank() } ?: resposta.status.description,
+            )
+        }
+        return ApiException(dto)
+    }
+
+    private suspend inline fun <reified T> chamarJson(
+        url: String,
+        metodo: HttpMethod,
+        autorizado: Boolean = true,
+        renovar: Boolean = true,
+        crossinline configurar: HttpRequestBuilder.() -> Unit = {},
+    ): T {
+        val resposta = executar(url, metodo, autorizado, renovar) { configurar() }
+        if (!resposta.status.isSuccess()) throw erro(resposta)
+        return resposta.body()
+    }
+
+    private suspend fun chamarTexto(
+        url: String,
+        metodo: HttpMethod,
+        autorizado: Boolean = true,
+    ): String {
+        val resposta = executar(url, metodo, autorizado)
+        if (!resposta.status.isSuccess()) throw erro(resposta)
+        return resposta.body()
+    }
+
+    private suspend fun chamarVazio(
+        url: String,
+        metodo: HttpMethod,
+        autorizado: Boolean = true,
+        renovar: Boolean = true,
+        configurar: HttpRequestBuilder.() -> Unit = {},
+    ) {
+        val resposta = executar(url, metodo, autorizado, renovar, configurar)
+        if (!resposta.status.isSuccess()) throw erro(resposta)
     }
 
     private fun salvarTokens(resposta: TokenResponseDto) {
@@ -166,5 +181,23 @@ class Api(
         refreshToken = resposta.refreshToken.takeIf { it.isNotBlank() }
     }
 
-    fun fechar() = client.close()
+    private fun logoutLocal() {
+        accessToken = null
+        refreshToken = null
+    }
+
+    // ---------------------------------------------------------------- infra
+
+    suspend fun health(): HealthDto = chamarJson(infra("/healthz"), HttpMethod.Get, autorizado = false)
+
+    suspend fun actuatorHealth(): String = chamarTexto(infra("/actuator/health"), HttpMethod.Get, autorizado = false)
+
+    /** Exige Bearer. */
+    suspend fun actuatorInfo(): String = chamarTexto(infra("/actuator/info"), HttpMethod.Get)
+
+    /** Exige Bearer de ADMIN. */
+    suspend fun actuatorMetrics(): String = chamarTexto(infra("/actuator/metrics"), HttpMethod.Get)
+
+    suspend fun openapi(): String = chamarTexto(infra("/v3/api-docs"), HttpMethod.Get, autorizado = false)
+
 }
