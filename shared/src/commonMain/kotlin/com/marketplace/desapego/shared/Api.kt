@@ -380,4 +380,36 @@ class Api(
         v1("/mensagens/${id.trim()}/lida"), HttpMethod.Patch,
     )
 
+    // ---------------------------------------------------------------- negociação
+
+    suspend fun reservar(anuncioId: String): AnuncioDto = chamarJson(
+        v1("/anuncios/${anuncioId.trim()}/reserva"), HttpMethod.Post,
+    )
+
+    suspend fun reserva(anuncioId: String): ReservaDto = chamarJson(
+        v1("/anuncios/${anuncioId.trim()}/reserva"), HttpMethod.Get,
+    )
+
+    suspend fun minhasReservas(page: Int = 0, size: Int = 20): PaginadoDto<ReservaDto> =
+        chamarJson(v1("/usuarios/me/reservas"), HttpMethod.Get) {
+            param("page", page)
+            param("size", size)
+        }
+
+    suspend fun cancelarReserva(anuncioId: String): AnuncioDto = chamarJson(
+        v1("/anuncios/${anuncioId.trim()}/reserva"), HttpMethod.Delete,
+    )
+
+    suspend fun concluir(anuncioId: String): AnuncioDto = chamarJson(
+        v1("/anuncios/${anuncioId.trim()}/conclusao"), HttpMethod.Post,
+    )
+
+    suspend fun avaliar(anuncioId: String, nota: Int, comentario: String? = null): AvaliacaoDto = chamarJson(
+        v1("/anuncios/${anuncioId.trim()}/avaliacoes"), HttpMethod.Post,
+    ) { corpoJson(AvaliacaoRequestDto(nota, comentario?.takeIf { it.isNotBlank() })) }
+
+    suspend fun avaliacoes(usuarioId: String): AvaliacoesDto = chamarJson(
+        v1("/usuarios/${usuarioId.trim()}/avaliacoes"), HttpMethod.Get,
+    )
+
 }
