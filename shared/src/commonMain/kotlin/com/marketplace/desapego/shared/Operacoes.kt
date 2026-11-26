@@ -123,5 +123,24 @@ object CatalogoOperacoes {
                 ) { p -> redefinirSenha(p.v("token"), p.v("novaSenha")); "Senha redefinida." },
             ),
         ),
+        SecaoOperacoes(
+            "Perfil",
+            listOf(
+                Operacao("Meu perfil", "GET /api/v1/usuarios/me · Bearer") { formatar(perfil()) },
+                Operacao(
+                    "Atualizar perfil", "PATCH /api/v1/usuarios/me · contato/avatar em branco limpam o valor",
+                    listOf(campo("nome", "nome"), campo("contato", "contato"), campo("avatar", "avatar (/uploads/... ou https://...)")),
+                ) { p ->
+                    formatar(atualizarPerfil(p.opcional("nome"), p.v("contato"), p.v("avatar")))
+                },
+                Operacao(
+                    "Meus anúncios", "GET /api/v1/usuarios/me/anuncios · Bearer",
+                    listOf(campo("status", "status (opcional)"), campo("incluirRemovidos", "incluirRemovidos", "false")) +
+                        camposPaginacao(),
+                ) { p ->
+                    formatar(meusAnuncios(p.opcional("status"), p.sim("incluirRemovidos"), p.numero("page"), p.numero("size", 20)))
+                },
+            ),
+        ),
     )
 }
