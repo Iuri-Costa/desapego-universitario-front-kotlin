@@ -274,4 +274,73 @@ class Api(
         param("size", size)
     }
 
+    // ---------------------------------------------------------------- anúncios
+
+    suspend fun criarAnuncio(dto: AnuncioRequestDto): AnuncioDto = chamarJson(
+        v1("/anuncios"), HttpMethod.Post,
+    ) { corpoJson(dto) }
+
+    suspend fun buscarAnuncios(filtro: FiltroAnuncio = FiltroAnuncio()): PaginadoDto<AnuncioDto> =
+        chamarJson(v1("/anuncios"), HttpMethod.Get, autorizado = false) {
+            param("q", filtro.q)
+            param("categoria", filtro.categoria)
+            param("tipo", filtro.tipo)
+            param("precoMin", filtro.precoMin)
+            param("precoMax", filtro.precoMax)
+            param("condicao", filtro.condicao)
+            param("campus", filtro.campus)
+            param("status", filtro.status)
+            param("page", filtro.page)
+            param("size", filtro.size)
+            param("sort", filtro.sort)
+        }
+
+    suspend fun anuncio(id: String): AnuncioDto =
+        chamarJson(v1("/anuncios/${id.trim()}"), HttpMethod.Get, autorizado = false)
+
+    suspend fun anunciosPorCategoria(categoria: String): List<AnuncioDto> =
+        chamarJson(v1("/anuncios/categoria/${categoria.trim()}"), HttpMethod.Get, autorizado = false)
+
+    suspend fun atualizarAnuncio(id: String, dto: AnuncioRequestDto): AnuncioDto = chamarJson(
+        v1("/anuncios/${id.trim()}"), HttpMethod.Put,
+    ) { corpoJson(dto) }
+
+    suspend fun patchAnuncio(id: String, dto: AnuncioPatchDto): AnuncioDto = chamarJson(
+        v1("/anuncios/${id.trim()}"), HttpMethod.Patch,
+    ) { corpoJson(dto) }
+
+    suspend fun excluirAnuncio(id: String) =
+        chamarVazio(v1("/anuncios/${id.trim()}"), HttpMethod.Delete)
+
+    suspend fun enviarImagem(
+        anuncioId: String,
+        nomeArquivo: String,
+        conteudo: ByteArray,
+        contentTypeImagem: String = "image/png",
+    ): List<ImagemDto> = client.submitFormWithBinaryData(
+        url = v1("/anuncios/${anuncioId.trim()}/imagens"),
+        formData = formData {
+            append("imagens", conteudo, Headers.build {
+                append(HttpHeaders.ContentType, contentTypeImagem)
+                append(HttpHeaders.ContentDisposition, "filename=\"$nomeArquivo\"")
+            })
+        },
+    ) {
+        autorizar()
+    }.let { resposta ->
+        if (!resposta.status.isSuccess()) throw erro(resposta)
+        resposta.body<List<ImagemDto>>()
+    }
+
+    suspend fun imagens(anuncioId: String): List<ImagemDto> =
+        chamarJson(v1("/anuncios/${anuncioId.trim()}/imagens"), HttpMethod.Get)
+
+    suspend fun definirCapa(anuncioId: String, imagemId: String): List<ImagemDto> = chamarJson(
+        v1("/anuncios/${anuncioId.trim()}/imagens/${imagemId.trim()}/capa"), HttpMethod.Patch,
+    )
+
+    suspend fun excluirImagem(anuncioId: String, imagemId: String) = chamarVazio(
+        v1("/anuncios/${anuncioId.trim()}/imagens/${imagemId.trim()}"), HttpMethod.Delete,
+    )
+
 }
