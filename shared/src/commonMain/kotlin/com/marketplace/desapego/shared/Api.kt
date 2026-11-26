@@ -343,4 +343,20 @@ class Api(
         v1("/anuncios/${anuncioId.trim()}/imagens/${imagemId.trim()}"), HttpMethod.Delete,
     )
 
+    // ---------------------------------------------------------------- favoritos
+
+    suspend fun favoritar(anuncioId: String): FavoritoDto = chamarJson(
+        v1("/anuncios/${anuncioId.trim()}/favoritos"), HttpMethod.Post,
+    )
+
+    suspend fun desfavoritar(anuncioId: String) = chamarVazio(
+        v1("/anuncios/${anuncioId.trim()}/favoritos"), HttpMethod.Delete,
+    )
+
+    suspend fun meusFavoritos(page: Int = 0, size: Int = 20): PaginadoDto<AnuncioDto> =
+        chamarJson(v1("/usuarios/me/favoritos"), HttpMethod.Get) {
+            param("page", page)
+            param("size", size)
+        }
+
 }
