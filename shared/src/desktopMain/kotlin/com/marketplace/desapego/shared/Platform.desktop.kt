@@ -2,6 +2,9 @@ package com.marketplace.desapego.shared
 
 actual fun platformName(): String = "Desktop (JVM)"
 
+actual val appVersion: String =
+    (System.getProperty("desapego.app.version") ?: "1.0.0").takeIf { it.isNotBlank() } ?: "1.0.0"
+
 actual fun apiBaseUrlOverride(): String? =
     (System.getenv("DESAPEGO_API_URL") ?: System.getProperty("desapego.api.url"))
         ?.takeIf { it.isNotBlank() }
