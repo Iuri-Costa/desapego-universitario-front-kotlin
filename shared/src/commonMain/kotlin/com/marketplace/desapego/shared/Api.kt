@@ -200,4 +200,54 @@ class Api(
 
     suspend fun openapi(): String = chamarTexto(infra("/v3/api-docs"), HttpMethod.Get, autorizado = false)
 
+    // ---------------------------------------------------------------- auth
+
+    suspend fun login(email: String, senha: String): TokenResponseDto {
+        val resposta: TokenResponseDto = chamarJson(
+            v1("/auth/login"), HttpMethod.Post, autorizado = false, renovar = false,
+        ) { corpoJson(LoginRequestDto(email.trim(), senha)) }
+        salvarTokens(resposta)
+        return resposta
+    }
+
+    /** Rotação de uso único. Com [token] explícito, renova mesmo sem refresh em memória. */
+    suspend fun refresh(token: String? = null): TokenResponseDto {
+        val atual = token?.takeIf { it.isNotBlank() }
+            ?: refreshToken
+            ?: error("Informe o refresh token ou faça login antes.")
+        val resposta: TokenResponseDto = chamarJson(
+            v1("/auth/refresh"), HttpMethod.Post, autorizado = false, renovar = false,
+        ) { corpoJson(RefreshRequestDto(atual)) }
+        salvarTokens(resposta)
+        return resposta
+    }
+
+    suspend fun logout() {
+        try {
+            chamarVazio(v1("/auth/logout"), HttpMethod.Post, renovar = false)
+        } finally {
+            logoutLocal()
+        }
+    }
+
+    suspend fun cadastro(nome: String, email: String, senha: String): MensagemSimplesDto = chamarJson(
+        v1("/usuarios/cadastro"), HttpMethod.Post, autorizado = false,
+    ) { corpoJson(CadastroDto(nome.trim(), email.trim(), senha)) }
+
+    suspend fun verificarEmail(token: String) = chamarVazio(
+        v1("/usuarios/verificar-email"), HttpMethod.Post, autorizado = false,
+    ) { corpoJson(TokenEmailDto(token.trim())) }
+
+    suspend fun reenviarVerificacao(email: String) = chamarVazio(
+        v1("/usuarios/reenviar-verificacao"), HttpMethod.Post, autorizado = false,
+    ) { corpoJson(EmailDto(email.trim())) }
+
+    suspend fun recuperarSenha(email: String) = chamarVazio(
+        v1("/usuarios/recuperar-senha"), HttpMethod.Post, autorizado = false,
+    ) { corpoJson(EmailDto(email.trim())) }
+
+    suspend fun redefinirSenha(token: String, novaSenha: String) = chamarVazio(
+        v1("/usuarios/redefinir-senha"), HttpMethod.Post, autorizado = false,
+    ) { corpoJson(RedefinirSenhaDto(token.trim(), novaSenha)) }
+
 }
