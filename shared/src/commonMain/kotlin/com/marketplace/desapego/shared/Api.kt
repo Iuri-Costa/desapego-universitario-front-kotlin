@@ -451,4 +451,30 @@ class Api(
         v1("/notificacoes/dispositivo"), HttpMethod.Delete,
     ) { corpoJson(DispositivoDto(token.trim())) }
 
+    // ---------------------------------------------------------------- admin
+
+    suspend fun moderarAnuncio(id: String, moderado: Boolean): AnuncioDto = chamarJson(
+        v1("/admin/anuncios/${id.trim()}/moderacao"), HttpMethod.Patch,
+    ) { corpoJson(ModeracaoDto(moderado)) }
+
+    suspend fun adminRemoverAnuncio(id: String) = chamarVazio(
+        v1("/admin/anuncios/${id.trim()}"), HttpMethod.Delete,
+    )
+
+    suspend fun adminDenuncias(
+        status: String? = null,
+        page: Int = 0,
+        size: Int = 20,
+    ): PaginadoDto<DenunciaDto> = chamarJson(v1("/admin/denuncias"), HttpMethod.Get) {
+        param("status", status)
+        param("page", page)
+        param("size", size)
+    }
+
+    suspend fun resolverDenuncia(id: String, status: String, removerAnuncio: Boolean = false): DenunciaDto =
+        chamarJson(v1("/admin/denuncias/${id.trim()}/resolucao"), HttpMethod.Post) {
+            corpoJson(ResolucaoDenunciaDto(status.trim().uppercase(), removerAnuncio))
+        }
+
+    fun fechar() = client.close()
 }
