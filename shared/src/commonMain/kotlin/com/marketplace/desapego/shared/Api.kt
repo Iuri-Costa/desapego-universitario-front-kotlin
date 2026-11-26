@@ -428,4 +428,27 @@ class Api(
         v1("/usuarios/me/denuncias/${id.trim()}"), HttpMethod.Get,
     )
 
+    // ---------------------------------------------------------------- notificações
+
+    suspend fun notificacoes(page: Int = 0, size: Int = 20): PaginadoDto<NotificacaoDto> =
+        chamarJson(v1("/notificacoes"), HttpMethod.Get) {
+            param("page", page)
+            param("size", size)
+        }
+
+    suspend fun notificacoesNaoLidas(): ContadorDto =
+        chamarJson(v1("/notificacoes/nao-lidas"), HttpMethod.Get)
+
+    suspend fun marcarNotificacaoLida(id: String): NotificacaoDto = chamarJson(
+        v1("/notificacoes/${id.trim()}/lida"), HttpMethod.Patch,
+    )
+
+    suspend fun registrarDispositivo(token: String) = chamarVazio(
+        v1("/notificacoes/dispositivo"), HttpMethod.Post,
+    ) { corpoJson(DispositivoDto(token.trim())) }
+
+    suspend fun removerDispositivo(token: String) = chamarVazio(
+        v1("/notificacoes/dispositivo"), HttpMethod.Delete,
+    ) { corpoJson(DispositivoDto(token.trim())) }
+
 }
