@@ -250,4 +250,28 @@ class Api(
         v1("/usuarios/redefinir-senha"), HttpMethod.Post, autorizado = false,
     ) { corpoJson(RedefinirSenhaDto(token.trim(), novaSenha)) }
 
+    // ---------------------------------------------------------------- perfil
+
+    suspend fun perfil(): PerfilDto = chamarJson(v1("/usuarios/me"), HttpMethod.Get)
+
+    suspend fun atualizarPerfil(
+        nome: String? = null,
+        contato: String? = null,
+        avatar: String? = null,
+    ): PerfilDto = chamarJson(v1("/usuarios/me"), HttpMethod.Patch) {
+        corpoJson(AtualizarPerfilDto(nome, contato, avatar))
+    }
+
+    suspend fun meusAnuncios(
+        status: String? = null,
+        incluirRemovidos: Boolean = false,
+        page: Int = 0,
+        size: Int = 20,
+    ): PaginadoDto<AnuncioDto> = chamarJson(v1("/usuarios/me/anuncios"), HttpMethod.Get) {
+        param("status", status)
+        parameter("incluirRemovidos", incluirRemovidos)
+        param("page", page)
+        param("size", size)
+    }
+
 }
