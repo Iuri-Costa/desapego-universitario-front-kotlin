@@ -265,5 +265,33 @@ object CatalogoOperacoes {
                 },
             ),
         ),
+        SecaoOperacoes(
+            "Negociação",
+            listOf(
+                Operacao("Reservar", "POST /api/v1/anuncios/{id}/reserva", listOf(campoId())) { p ->
+                    formatar(reservar(p.v("id")))
+                },
+                Operacao("Ver reserva", "GET /api/v1/anuncios/{id}/reserva", listOf(campoId())) { p ->
+                    formatar(reserva(p.v("id")))
+                },
+                Operacao("Minhas reservas", "GET /api/v1/usuarios/me/reservas", camposPaginacao()) { p ->
+                    formatar(minhasReservas(p.numero("page"), p.numero("size", 20)))
+                },
+                Operacao("Cancelar reserva", "DELETE /api/v1/anuncios/{id}/reserva", listOf(campoId())) { p ->
+                    formatar(cancelarReserva(p.v("id")))
+                },
+                Operacao("Concluir", "POST /api/v1/anuncios/{id}/conclusao · vendedor", listOf(campoId())) { p ->
+                    formatar(concluir(p.v("id")))
+                },
+                Operacao(
+                    "Avaliar vendedor", "POST /api/v1/anuncios/{id}/avaliacoes · nota 1..5",
+                    listOf(campoId(), campo("nota", "nota (1..5)", "5"), campo("comentario", "comentário")),
+                ) { p -> formatar(avaliar(p.v("id"), p.numero("nota", 5), p.opcional("comentario"))) },
+                Operacao(
+                    "Avaliações do usuário", "GET /api/v1/usuarios/{id}/avaliacoes",
+                    listOf(campo("id", "id do vendedor (UUID)")),
+                ) { p -> formatar(avaliacoes(p.v("id"))) },
+            ),
+        ),
     )
 }
