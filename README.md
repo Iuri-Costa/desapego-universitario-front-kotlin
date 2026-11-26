@@ -1,87 +1,86 @@
 # Desapego Universitário — front Kotlin Multiplatform
 
-Um único código Kotlin/Compose para três alvos:
+Cliente Kotlin/Compose único para **Android**, **Desktop (JVM)** e **Web (Kotlin/Wasm)**, cobrindo
+**todos os endpoints da API v1** do backend `../desapego-universitario-be`.
 
-- **Android** (`androidApp`)
-- **Desktop** Windows/Linux/macOS via JVM (`desktopApp`)
-- **Web** via Kotlin/Wasm (`webApp`)
+## O que o app faz
 
-O código compartilhado fica em `shared/`: UI (`App.kt`), cliente HTTP (`Api.kt`) e DTOs.
+- **Infra:** `/healthz`, `/actuator/health`, `/actuator/info`, `/actuator/metrics`, contrato OpenAPI.
+- **Autenticação:** login, refresh, logout, cadastro, verificação/reenvio de e-mail, recuperação e redefinição de senha.
+- **Perfil:** consulta e atualização, anúncios do usuário.
+- **Anúncios:** criação, busca com filtros/ordenação, detalhe, categoria, PUT/PATCH/DELETE, imagens (upload, listagem, capa, remoção).
+- **Favoritos:** favoritar, desfavoritar, listar favoritos.
+- **Mensagens:** envio, histórico da conversa, conversas, marcar como lida.
+- **Negociações:** reserva, consulta/histórico/cancelamento, conclusão, avaliações.
+- **Denúncias:** registrar, acompanhar, detalhar; moderação administrativa.
+- **Notificações:** listagem, contador de não lidas, marcar como lida, registrar/remover dispositivo FCM.
+- **Administração:** moderar/remover anúncio, listar/resolver denúncias.
 
-## O que o app já faz
-
-- Checa `GET /healthz` e mostra o status da API no topo.
-- Lista `GET /api/v1/anuncios` sem login.
-- Login em `POST /api/v1/auth/login`, guardando access/refresh token em memória.
-- Lista `GET /api/v1/usuarios/me/anuncios` com Bearer token.
-- Envia um PNG 1x1 de teste para `POST /api/v1/anuncios/{id}/imagens` e mostra a URL pública retornada pelo R2.
-
-Não há seletor de arquivos ainda (não existe API comum entre Android/Desktop/Web). O upload de teste serve para validar o caminho completo até a URL pública.
+A UI é um console simples: escolha uma seção, preencha os parâmetros e veja a resposta bruta.
+A vitrine inicial mostra os anúncios públicos. Tokens ficam apenas em memória.
 
 ## Versões
 
-- Kotlin 2.4.21
-- Compose Multiplatform 1.12.2
-- Ktor 3.6.1
-- kotlinx.serialization 1.13.0
-- Gradle 8.14.4 (wrapper)
-- Android Gradle Plugin 8.13.0
+| Item | Versão |
+| --- | --- |
+| Cliente (semver) | `1.0.0` — único lugar: `gradle.properties` (`appVersion` / `appVersionCode`) |
+| API consumida | `v1` (prefixo `/api/v1`) |
+| Kotlin | 2.4.21 |
+| Compose Multiplatform | 1.12.2 |
+| Ktor | 3.6.1 |
+| kotlinx.serialization | 1.13.0 |
+| Gradle | 8.14.4 (wrapper) |
+| Android Gradle Plugin | 8.13.0 |
 
-## Pré-requisitos
+### Versionamento da API
 
-- JDK 17 ou 21
-- Android SDK apenas se quiser rodar/buildar o Android
-- Navegador com Wasm GC para o web (Chrome/Edge 119+, Firefox 120+, Safari 18.2+)
+- O cliente usa **somente** `/api/v1` (`ApiConfig.API_PREFIX`). Não há chamadas sem prefixo nem rotas deprecated
+  (`POST /api/v1/usuarios/login` não é usada; o cliente usa `POST /api/v1/auth/login`).
+- DTOs usam `String` para enums: valores desconhecidos recebidos do servidor não quebram a desserialização.
+- `Json.ignoreUnknownKeys = true`: campos novos adicionados em `v1` são ignorados com segurança.
+- Paginação segue o contrato `content/page/size/totalElements/totalPages/first/last`.
+- Erros são convertidos em `ApiException`, com `codigo`, `status`, `mensagem` e `correlationId` do `ErroResponse`.
+- A versão do app é exibida no topo da UI e vem de `appVersion`: `BuildConfig.APP_VERSION` no Android,
+  `-Ddesapego.app.version` no desktop e meta tag `desapego-app-version` na web.
+
+### Versionamento do repositório
+
+`appVersion`/`appVersionCode` em `gradle.properties` são a fonte única de versão do cliente.
+Ao publicar uma mudança compatível, incrementar patch; novas funcionalidades compatíveis, minor;
+mudanças incompatíveis na UI/contrato consumido, major — e criar a tag `vX.Y.Z` correspondente.
 
 ## URL do backend
 
-O padrão é `https://desapego-universitario-be.onrender.com` (definido em `ApiConfig.DEFAULT_BASE_URL`, no `BuildConfig` Android e na meta tag do Web). Cada plataforma ainda pode sobrescrever sem mudar código Kotlin — útil para testar contra um backend local.
+O padrão é `https://desapego-universitario-be.onrender.com` (`ApiConfig.DEFAULT_BASE_URL`).
+Cada plataforma pode sobrescrever sem mudar código Kotlin.
 
 ### Desktop
 
-Variável de ambiente ou propriedade de sistema na hora de rodar:
-
 ```bash
 DESAPEGO_API_URL=http://10.0.2.2:8080 ./gradlew :desktopApp:run
-
 # ou
 ./gradlew :desktopApp:run -Ddesapego.api.url=http://localhost:8080
 ```
 
-Sem nada definido, usa o Render.
-
 ### Android
-
-O valor é embutido no `BuildConfig.API_BASE_URL` na hora do build. Por padrão já é o Render; para apontar para o emulador:
 
 ```bash
 ./gradlew :androidApp:assembleDebug -Pdesapego.api.url=http://10.0.2.2:8080
-
 # ou
 DESAPEGO_API_URL=http://10.0.2.2:8080 ./gradlew :androidApp:assembleDebug
 ```
 
-Em aparelho físico, use o IP da máquina na rede.
-
 ### Web
 
-A meta tag em `webApp/src/wasmJsMain/resources/index.html` já vem com o Render:
-
-```html
-<meta name="desapego-api-url" content="https://desapego-universitario-be.onrender.com">
-```
-
-Também dá para sobrescrever por querystring, útil para testar sem rebuild:
+A meta tag em `webApp/src/wasmJsMain/resources/index.html` define o padrão. Sobrescreva por querystring:
 
 ```text
 http://localhost:3000/?api=http%3A%2F%2Flocalhost%3A8080
 ```
 
-Se o front web for hospedado em outro domínio, adicione essa origem em `CORS_ALLOWED_ORIGINS` no backend. O dev server usa `http://localhost:3000`, já liberado.
+Se o front web for hospedado em outro domínio, adicione essa origem em `CORS_ALLOWED_ORIGINS` no backend.
 
 ## Comandos
-
-Na raiz deste projeto:
 
 ```bash
 ./gradlew :desktopApp:run
@@ -96,9 +95,7 @@ Build de produção/distribuição:
 ./gradlew :desktopApp:packageUberJarForCurrentOS
 ```
 
-O jar desktop sai em `desktopApp/build/compose/jars/`; a distribuição web sai em `webApp/build/dist/wasmJs/developmentExecutable/` (ou `productionExecutable` para o task de produção).
-
-Validações já executadas neste projeto:
+Validações:
 
 ```bash
 ./gradlew :desktopApp:classes
@@ -109,7 +106,8 @@ Validações já executadas neste projeto:
 
 ## Observações
 
-- O suporte web do Compose Multiplatform é Beta. Pode haver mudanças de API entre versões.
-- Tokens ficam só em memória: ao fechar o app, é preciso entrar de novo.
-- A URL devolvida pelo upload já deve ser `https://pub-811c59a71c7c4c43a016aef067c2cc56.r2.dev/anuncios/...`, configurada no backend via `S3_PUBLIC_BASE_URL`.
-- O build Android não foi validado nesta máquina porque não há Android SDK instalado; a configuração Gradle está pronta para quando houver.
+- Suporte web do Compose Multiplatform é Beta; pode haver mudanças de API entre versões.
+- Tokens em memória: ao fechar o app, é preciso entrar de novo.
+- Enums são enviados em maiúsculas e recebidos como `String`, seguindo a política de compatibilidade do backend.
+- Upload de imagem no console usa um PNG 1x1 de teste (não há seletor de arquivos comum entre as plataformas).
+- Build Android não validado nesta máquina se não houver Android SDK instalado.
