@@ -5,4 +5,6 @@ import com.marketplace.desapego.app.BuildConfig
 
 actual fun platformName(): String = "Android ${Build.VERSION.RELEASE}"
 
+actual val appVersion: String = BuildConfig.APP_VERSION
+
 actual fun apiBaseUrlOverride(): String? = BuildConfig.API_BASE_URL.takeIf { it.isNotBlank() }
