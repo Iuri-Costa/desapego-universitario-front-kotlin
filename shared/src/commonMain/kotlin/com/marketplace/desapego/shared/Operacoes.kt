@@ -293,5 +293,24 @@ object CatalogoOperacoes {
                 ) { p -> formatar(avaliacoes(p.v("id"))) },
             ),
         ),
+        SecaoOperacoes(
+            "Denúncias",
+            listOf(
+                Operacao(
+                    "Denunciar anúncio", "POST /api/v1/anuncios/{id}/denuncias",
+                    listOf(
+                        campoId(),
+                        campo("motivo", "motivo (FRAUDE/SPAM/PRODUTO_PROIBIDO/DUPLICADO/OFENSA/OUTROS)"),
+                        campo("descricao", "descrição"),
+                    ),
+                ) { p -> formatar(denunciar(p.v("id"), p.v("motivo"), p.opcional("descricao"))) },
+                Operacao("Minhas denúncias", "GET /api/v1/usuarios/me/denuncias", camposPaginacao()) { p ->
+                    formatar(minhasDenuncias(p.numero("page"), p.numero("size", 20)))
+                },
+                Operacao("Detalhe da denúncia", "GET /api/v1/usuarios/me/denuncias/{id}", listOf(campoId())) { p ->
+                    formatar(denuncia(p.v("id")))
+                },
+            ),
+        ),
     )
 }
