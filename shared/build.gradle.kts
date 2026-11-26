@@ -46,8 +46,17 @@ android {
     namespace = "com.marketplace.desapego.shared"
     compileSdk = 36
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         minSdk = 21
+        buildConfigField(
+            "String",
+            "APP_VERSION",
+            "\"${providers.gradleProperty("appVersion").get()}\"",
+        )
     }
 
     compileOptions {
