@@ -412,4 +412,20 @@ class Api(
         v1("/usuarios/${usuarioId.trim()}/avaliacoes"), HttpMethod.Get,
     )
 
+    // ---------------------------------------------------------------- denúncias
+
+    suspend fun denunciar(anuncioId: String, motivo: String, descricao: String? = null): DenunciaDto = chamarJson(
+        v1("/anuncios/${anuncioId.trim()}/denuncias"), HttpMethod.Post,
+    ) { corpoJson(DenunciaRequestDto(motivo.trim().uppercase(), descricao?.takeIf { it.isNotBlank() })) }
+
+    suspend fun minhasDenuncias(page: Int = 0, size: Int = 20): PaginadoDto<DenunciaDto> =
+        chamarJson(v1("/usuarios/me/denuncias"), HttpMethod.Get) {
+            param("page", page)
+            param("size", size)
+        }
+
+    suspend fun denuncia(id: String): DenunciaDto = chamarJson(
+        v1("/usuarios/me/denuncias/${id.trim()}"), HttpMethod.Get,
+    )
+
 }
