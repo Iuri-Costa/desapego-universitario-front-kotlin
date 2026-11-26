@@ -332,5 +332,28 @@ object CatalogoOperacoes {
                 ) { p -> removerDispositivo(p.v("token")); "Dispositivo removido." },
             ),
         ),
+        SecaoOperacoes(
+            "Admin",
+            listOf(
+                Operacao(
+                    "Moderar anúncio", "PATCH /api/v1/admin/anuncios/{id}/moderacao · ADMIN",
+                    listOf(campoId(), campo("moderado", "moderado (true/false)", "true")),
+                ) { p -> formatar(moderarAnuncio(p.v("id"), p.sim("moderado"))) },
+                Operacao("Remover anúncio", "DELETE /api/v1/admin/anuncios/{id} · ADMIN", listOf(campoId())) { p ->
+                    adminRemoverAnuncio(p.v("id")); "Anúncio removido por moderação."
+                },
+                Operacao(
+                    "Listar denúncias", "GET /api/v1/admin/denuncias · ADMIN",
+                    listOf(campo("status", "status (opcional)")) + camposPaginacao(),
+                ) { p -> formatar(adminDenuncias(p.opcional("status"), p.numero("page"), p.numero("size", 20))) },
+                Operacao(
+                    "Resolver denúncia", "POST /api/v1/admin/denuncias/{id}/resolucao · ADMIN",
+                    listOf(
+                        campoId(), campo("status", "status (RESOLVIDA/REJEITADA)", "RESOLVIDA"),
+                        campo("removerAnuncio", "removerAnuncio (true/false)", "false"),
+                    ),
+                ) { p -> formatar(resolverDenuncia(p.v("id"), p.v("status"), p.sim("removerAnuncio"))) },
+            ),
+        ),
     )
 }
