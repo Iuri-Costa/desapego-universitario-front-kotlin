@@ -16,14 +16,17 @@ Cliente Kotlin/Compose único para **Android**, **Desktop (JVM)** e **Web (Kotli
 - **Notificações:** listagem, contador de não lidas, marcar como lida, registrar/remover dispositivo FCM.
 - **Administração:** moderar/remover anúncio, listar/resolver denúncias.
 
-A UI é um console simples: escolha uma seção, preencha os parâmetros e veja a resposta bruta.
-A vitrine inicial mostra os anúncios públicos. Tokens ficam apenas em memória.
+A UI apresenta landing, vitrine de anúncios, detalhe do item, ingresso, cadastro, verificação de e-mail,
+recuperação de senha, publicação e edição de anúncios, perfil, favoritos, mensagens, reservas,
+notificações, avaliações, denúncias, administração, estado da API, estados visuais e um console com
+todas as operações do cliente. O estilo usa caderno rulado, tipografia direta e ações em papel.
+Tokens ficam apenas em memória.
 
 ## Versões
 
 | Item | Versão |
 | --- | --- |
-| Cliente (semver) | `1.0.1` — único lugar: `gradle.properties` (`appVersion` / `appVersionCode`) |
+| Cliente (semver) | `1.1.0` — único lugar: `gradle.properties` (`appVersion` / `appVersionCode`) |
 | API consumida | `v1` (prefixo `/api/v1`) |
 | Kotlin | 2.4.21 |
 | Compose Multiplatform | 1.12.2 |
