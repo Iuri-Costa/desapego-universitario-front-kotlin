@@ -1,6 +1,11 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+val apiUrl = (findProperty("desapego.api.url") as? String?)
+    ?: System.getenv("DESAPEGO_API_URL")
+    ?: "https://desapego-universitario-be.onrender.com"
+val apiUrlLiteral = apiUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidLibrary)
@@ -57,6 +62,7 @@ android {
             "APP_VERSION",
             "\"${providers.gradleProperty("appVersion").get()}\"",
         )
+        buildConfigField("String", "API_BASE_URL", "\"$apiUrlLiteral\"")
     }
 
     compileOptions {

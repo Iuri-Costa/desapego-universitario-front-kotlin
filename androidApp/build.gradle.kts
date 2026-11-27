@@ -7,11 +7,6 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
-val apiUrl = (findProperty("desapego.api.url") as? String?)
-    ?: System.getenv("DESAPEGO_API_URL")
-    ?: "https://desapego-universitario-be.onrender.com"
-val apiUrlLiteral = apiUrl.replace("\\", "\\\\").replace("\"", "\\\"")
-
 dependencies {
     implementation(project(":shared"))
     implementation("androidx.activity:activity-compose:1.10.1")
@@ -41,7 +36,6 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("appVersionCode").get().toInt()
         versionName = providers.gradleProperty("appVersion").get()
-        buildConfigField("String", "API_BASE_URL", "\"$apiUrlLiteral\"")
     }
 
     compileOptions {

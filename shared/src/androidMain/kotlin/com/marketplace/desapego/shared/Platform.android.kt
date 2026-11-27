@@ -1,7 +1,7 @@
 package com.marketplace.desapego.shared
 
 import android.os.Build
-import com.marketplace.desapego.app.BuildConfig
+import com.marketplace.desapego.shared.BuildConfig
 
 actual fun platformName(): String = "Android ${Build.VERSION.RELEASE}"
 
