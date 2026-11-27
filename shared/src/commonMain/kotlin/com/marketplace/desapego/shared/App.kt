@@ -6,13 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -39,7 +36,6 @@ private val TELAS_PUBLICAS = setOf(
     Tela.OPERACOES,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App() {
     val api = remember { Api() }
@@ -70,8 +66,6 @@ fun App() {
         }
     }
 
-    val resumoToken = remember(versaoSessao, versaoResumo) { api.tokenResumo }
-
     val ambiente = Ambiente(
         api = api,
         navegador = navegador,
@@ -90,34 +84,12 @@ fun App() {
     Scaffold(
         containerColor = Papel.fundo,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            "Desapego Universitário",
-                            color = Papel.tinta,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            "v$appVersion · API ${ApiConfig.API_VERSION} · ${platformName()}",
-                            color = Papel.suave,
-                            fontSize = 11.sp,
-                        )
-                    }
-                },
-                actions = {
-                    if (navegador.podeVoltar) {
-                        TextButton(onClick = { navegador.voltar() }) {
-                            Text("Voltar", color = Papel.tinta, fontSize = 13.sp)
-                        }
-                    }
-                    if (logado) {
-                        TextButton(onClick = { navegador.reiniciar(Tela.PERFIL) }) {
-                            Text(nomeUsuario, color = Papel.tinta, fontSize = 13.sp)
-                        }
-                    }
-                },
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(12.dp)
+                    .background(Papel.papelao),
+                content = {},
             )
         },
         bottomBar = {
@@ -125,8 +97,8 @@ fun App() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .background(Papel.cartao)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .background(Papel.papelao)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
                 PapelChip("Início", navegador.atual == Tela.LANDING) { navegador.reiniciar(Tela.LANDING) }
                 PapelChip("Anúncios", navegador.atual == Tela.ANUNCIOS) { navegador.reiniciar(Tela.ANUNCIOS) }
@@ -144,12 +116,6 @@ fun App() {
                 .fillMaxSize()
                 .padding(preenchimento),
         ) {
-            Text(
-                if (logado) "Sessão ativa · $resumoToken" else "Sessão não autenticada",
-                color = Papel.suave,
-                fontSize = 10.sp,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
-            )
             Conteudo(ambiente)
         }
     }
@@ -194,14 +160,15 @@ private fun TelaRequerLogin(amb: Ambiente) {
     ) {
         PapelCartao {
             Etiqueta("Acesso protegido")
+            TituloMao("Entre para continuar", 38.sp)
             Text(
-                "Entre na sua conta para continuar. Esta área reúne anúncios, mensagens, reservas e configurações do seu perfil.",
-                color = Papel.tinta,
-                fontSize = 14.sp,
+                "Essa área reúne seus anúncios, mensagens e reservas.",
+                color = Papel.textoSecundario,
+                fontSize = 15.sp,
             )
-            PapelBotao("Entrar", aoClicar = { amb.navegador.ir(Tela.ENTRAR) }, destaque = true)
-            PapelBotao("Criar conta", aoClicar = { amb.navegador.ir(Tela.CRIAR_CONTA) })
-            PapelBotao("Voltar aos anúncios", aoClicar = { amb.navegador.reiniciar(Tela.ANUNCIOS) })
+            PapelBotao("Entrar", aoClicar = { amb.navegador.ir(Tela.ENTRAR) })
+            PapelBotao("Criar conta", aoClicar = { amb.navegador.ir(Tela.CRIAR_CONTA) }, variante = VarianteBotao.TRANSPARENTE)
+            PapelBotao("Voltar aos anúncios", aoClicar = { amb.navegador.reiniciar(Tela.ANUNCIOS) }, variante = VarianteBotao.ESCURO)
         }
     }
 }
