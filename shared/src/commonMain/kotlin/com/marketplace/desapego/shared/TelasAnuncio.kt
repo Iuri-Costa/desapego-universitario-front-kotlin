@@ -1,13 +1,21 @@
 package com.marketplace.desapego.shared
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,8 +25,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -30,12 +43,14 @@ fun TelaAnunciar(amb: Ambiente) {
     var preco by remember { mutableStateOf("") }
     var categoria by remember { mutableStateOf(EnumsApi.CATEGORIAS.first()) }
     var descricao by remember { mutableStateOf("") }
+    var foto by remember { mutableStateOf("") }
     var contato by remember { mutableStateOf("") }
     var tipo by remember { mutableStateOf(EnumsApi.TIPOS.first()) }
     var condicao by remember { mutableStateOf(EnumsApi.CONDICOES.first()) }
     var campus by remember { mutableStateOf("") }
     var localRetirada by remember { mutableStateOf("") }
     var carregando by remember { mutableStateOf(id.isNotBlank()) }
+    var ocupado by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var atualizar by remember { mutableIntStateOf(0) }
@@ -48,9 +63,10 @@ fun TelaAnunciar(amb: Ambiente) {
         try {
             val anuncio = amb.api.anuncio(id)
             titulo = anuncio.titulo
-            preco = anuncio.preco?.toString().orEmpty()
+            preco = anuncio.preco?.let { decimalTexto(it) }.orEmpty()
             categoria = anuncio.categoria.ifBlank { EnumsApi.CATEGORIAS.first() }
             descricao = anuncio.descricao.orEmpty()
+            foto = anuncio.imagem.orEmpty()
             contato = anuncio.contato.orEmpty()
             tipo = anuncio.tipo.ifBlank { EnumsApi.TIPOS.first() }
             condicao = anuncio.condicao.ifBlank { EnumsApi.CONDICOES.first() }
@@ -65,7 +81,7 @@ fun TelaAnunciar(amb: Ambiente) {
 
     fun dto() = AnuncioRequestDto(
         titulo = titulo.trim(),
-        preco = preco.toDoubleOrNull() ?: 0.0,
+        preco = precoDigitado(preco) ?: 0.0,
         categoria = categoria,
         descricao = descricao.takeIf { it.isNotBlank() },
         contato = contato.takeIf { it.isNotBlank() },
@@ -77,85 +93,111 @@ fun TelaAnunciar(amb: Ambiente) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().papelRulado(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            TituloPagina(
-                if (id.isBlank()) "Publicar anúncio" else "Editar anúncio",
-                "Descreva o item com clareza para facilitar a negociação com outros estudantes.",
-            )
-        }
-
-        if (carregando) item { Carregando("Carregando os dados do anúncio...") }
-        erro?.let { mensagem -> item { EstadoErro(mensagem) { atualizar++ } } }
-
-        item {
-            PapelCartao {
-                Etiqueta("Identificação do item")
-                CampoTexto("Título", titulo) { titulo = it }
-                CampoTexto("Valor em reais", preco) { preco = it }
-                CampoTexto("Descrição", descricao) { descricao = it }
-                CampoTexto("Contato", contato) { contato = it }
+            CabecalhoAnuncio {
+                if (amb.navegador.podeVoltar) amb.navegador.voltar()
+                else amb.navegador.reiniciar(Tela.ANUNCIOS)
             }
         }
 
         item {
-            PapelCartao {
+            PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
+                Etiqueta("Publicar novo item")
+                MarcaTexto("Anunciar algo", "Anunciar algo", 38.sp)
+                Text("Vai como Marina", color = Papel.textoSecundario, fontSize = 15.sp)
+
+                CampoTexto("Título", titulo, placeholder = "Cálculo 1, Stewart") { titulo = it }
+                CampoDescricao(descricao) { descricao = it }
+
                 Etiqueta("Categoria")
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    EnumsApi.CATEGORIAS.forEach { nome ->
-                        PapelChip(nome.replace('_', ' '), categoria == nome) { categoria = nome }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EnumsApi.CATEGORIAS.chunked(2).forEach { linha ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            linha.forEach { nome ->
+                                TileCategoria(
+                                    rotulo = rotuloCategoria(nome),
+                                    selecionado = categoria == nome,
+                                    modifier = Modifier.weight(1f),
+                                ) { categoria = nome }
+                            }
+                        }
                     }
                 }
-                Etiqueta("Tipo de publicação")
+
+                CampoTexto("Preço", preco, placeholder = "0,00") { preco = it }
+                Text(
+                    precoTexto(precoDigitado(preco) ?: 0.0),
+                    color = Papel.destaque,
+                    fontFamily = Tipografia.mono,
+                    fontSize = 13.sp,
+                )
+                CampoTexto("Link de uma foto (opcional)", foto, placeholder = "https://...") { foto = it }
+                CampoTexto(
+                    "Contato (WhatsApp ou e-mail)",
+                    contato,
+                    placeholder = "(85) 99999-9999 ou seuemail@unifor.br",
+                ) { contato = it }
+
+                Etiqueta("Detalhes da publicação")
+                Etiqueta("Tipo")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EnumsApi.TIPOS.forEach { nome ->
-                        PapelChip(nome, tipo == nome) { tipo = nome }
+                        PapelChip(rotuloEnum(nome), tipo == nome) { tipo = nome }
                     }
                 }
                 Etiqueta("Estado de conservação")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EnumsApi.CONDICOES.forEach { nome ->
-                        PapelChip(nome, condicao == nome) { condicao = nome }
+                        PapelChip(rotuloEnum(nome), condicao == nome) { condicao = nome }
                     }
                 }
-            }
-        }
-
-        item {
-            PapelCartao {
-                Etiqueta("Retirada")
-                CampoTexto("Campus", campus) { campus = it }
-                CampoTexto("Local de retirada", localRetirada) { localRetirada = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PapelBotao(
-                        if (id.isBlank()) "Publicar" else "Salvar alterações",
-                        aoClicar = {
-                            escopo.launch {
-                                erro = null
-                                aviso = null
-                                try {
-                                    val salvo = if (id.isBlank()) {
-                                        amb.api.criarAnuncio(dto())
-                                    } else {
-                                        amb.api.atualizarAnuncio(id, dto())
-                                    }
-                                    amb.aoSelecionarAnuncio(salvo.id)
-                                    aviso = "Anúncio registrado com o identificador ${salvo.id}."
-                                } catch (e: Exception) {
-                                    erro = e.message ?: "Não foi possível salvar o anúncio."
+                    CampoTexto("Campus", campus, modifier = Modifier.weight(1f), placeholder = "Campus") { campus = it }
+                    CampoTexto(
+                        "Local de retirada",
+                        localRetirada,
+                        modifier = Modifier.weight(1f),
+                        placeholder = "Local de retirada",
+                    ) { localRetirada = it }
+                }
+
+                if (carregando) Carregando("Carregando os dados do anúncio...")
+                erro?.let { CaixaErroAnuncio(it) }
+                aviso?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
+                PapelBotao(
+                    if (ocupado) "Publicando..." else "Publicar anúncio",
+                    modifier = Modifier.fillMaxWidth(),
+                    aoClicar = {
+                        escopo.launch {
+                            ocupado = true
+                            erro = null
+                            aviso = null
+                            try {
+                                val salvo = if (id.isBlank()) {
+                                    amb.api.criarAnuncio(dto())
+                                } else {
+                                    amb.api.atualizarAnuncio(id, dto())
                                 }
+                                amb.aoSelecionarAnuncio(salvo.id)
+                                aviso = "Anúncio registrado com o identificador ${salvo.id}."
+                            } catch (_: Exception) {
+                                erro = "Não deu pra publicar agora. Tenta de novo."
+                            } finally {
+                                ocupado = false
                             }
-                        },
-                        habilitado = titulo.isNotBlank() && categoria.isNotBlank() && preco.toDoubleOrNull() != null,
-                        destaque = true,
-                    )
-                    if (id.isNotBlank()) {
-                        PapelBotao("Atualização parcial") {
+                        }
+                    },
+                    habilitado = !ocupado && titulo.isNotBlank() && precoDigitado(preco) != null,
+                    variante = VarianteBotao.ACENTO,
+                )
+                if (id.isNotBlank()) {
+                    PapelBotao(
+                        "Atualização parcial",
+                        modifier = Modifier.fillMaxWidth(),
+                        aoClicar = {
                             escopo.launch {
                                 erro = null
                                 aviso = null
@@ -164,7 +206,7 @@ fun TelaAnunciar(amb: Ambiente) {
                                         id,
                                         AnuncioPatchDto(
                                             titulo = titulo.takeIf { it.isNotBlank() },
-                                            preco = preco.toDoubleOrNull(),
+                                            preco = precoDigitado(preco),
                                             categoria = categoria,
                                             descricao = descricao.takeIf { it.isNotBlank() },
                                             contato = contato.takeIf { it.isNotBlank() },
@@ -179,11 +221,10 @@ fun TelaAnunciar(amb: Ambiente) {
                                     erro = e.message ?: "Não foi possível aplicar a atualização parcial."
                                 }
                             }
-                        }
-                    }
+                        },
+                        variante = VarianteBotao.TRANSPARENTE,
+                    )
                 }
-                aviso?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
             }
         }
     }
@@ -215,64 +256,101 @@ fun TelaImagens(amb: Ambiente) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().papelRulado(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            TituloPagina(
-                "Imagens do anúncio",
-                "Organize as fotos do item e defina qual imagem aparece como capa da publicação.",
-            )
+            CabecalhoAnuncio {
+                if (amb.navegador.podeVoltar) amb.navegador.voltar()
+                else amb.navegador.reiniciar(Tela.ANUNCIOS)
+            }
         }
+
+        item {
+            PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
+                Etiqueta("Galeria do anúncio")
+                MarcaTexto("Imagens do anúncio", "Imagens", 38.sp)
+                Text(
+                    "Organize as fotos do item e defina qual imagem aparece como capa da publicação.",
+                    color = Papel.textoSecundario,
+                    fontSize = 14.sp,
+                )
+            }
+        }
+
         if (id.isBlank()) {
             item { EstadoVazio("Selecione um anúncio antes de gerenciar as imagens.") }
         }
         if (carregando) item { Carregando("Carregando imagens...") }
         erro?.let { mensagem -> item { EstadoErro(mensagem) { atualizar++ } } }
+
         items(imagens, key = { it.id }) { imagem ->
-            PapelCartao {
+            PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(84.dp)
+                        .clip(Formas.anuncio)
+                        .background(Papel.fotoFundo)
+                        .hachuraFoto()
+                        .border(2.dp, Papel.tinta, Formas.anuncio),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Foto ${imagem.ordem}", color = Papel.textoSecundario, fontFamily = Tipografia.mono, fontSize = 12.sp)
+                }
                 Etiqueta("Ordem ${imagem.ordem}${if (imagem.capa) " · capa" else ""}")
-                Text(imagem.url, color = Papel.tinta, fontSize = 13.sp)
+                Text(imagem.url, color = Papel.textoSecundario, fontFamily = Tipografia.mono, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!imagem.capa) {
-                        PapelBotao("Definir como capa") {
+                        PapelBotao(
+                            "Definir como capa",
+                            aoClicar = {
+                                escopo.launch {
+                                    try {
+                                        amb.api.definirCapa(id, imagem.id)
+                                        aviso = "Imagem definida como capa."
+                                        atualizar++
+                                    } catch (e: Exception) {
+                                        erro = e.message ?: "Não foi possível definir a capa."
+                                    }
+                                }
+                            },
+                            variante = VarianteBotao.VERDE,
+                        )
+                    }
+                    PapelBotao(
+                        "Excluir",
+                        aoClicar = {
                             escopo.launch {
                                 try {
-                                    amb.api.definirCapa(id, imagem.id)
-                                    aviso = "Imagem definida como capa."
+                                    amb.api.excluirImagem(id, imagem.id)
+                                    aviso = "Imagem excluída do anúncio."
                                     atualizar++
                                 } catch (e: Exception) {
-                                    erro = e.message ?: "Não foi possível definir a capa."
+                                    erro = e.message ?: "Não foi possível excluir a imagem."
                                 }
                             }
-                        }
-                    }
-                    PapelBotao("Excluir") {
-                        escopo.launch {
-                            try {
-                                amb.api.excluirImagem(id, imagem.id)
-                                aviso = "Imagem excluída do anúncio."
-                                atualizar++
-                            } catch (e: Exception) {
-                                erro = e.message ?: "Não foi possível excluir a imagem."
-                            }
-                        }
-                    }
+                        },
+                        variante = VarianteBotao.ERRO,
+                    )
                 }
             }
         }
+
         item {
-            PapelCartao {
+            PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
                 Etiqueta("Enviar imagem")
                 Text(
                     "O cliente envia uma imagem PNG de referência já incluída no aplicativo. " +
                         "Use esta ação para validar o fluxo de envio do anúncio selecionado.",
-                    color = Papel.suave,
+                    color = Papel.textoSecundario,
                     fontSize = 13.sp,
                 )
                 CampoTexto("Nome do arquivo", nomeArquivo) { nomeArquivo = it }
                 PapelBotao(
-                    "Enviar", aoClicar = {
+                    "Enviar",
+                    modifier = Modifier.fillMaxWidth(),
+                    aoClicar = {
                         escopo.launch {
                             erro = null
                             aviso = null
@@ -286,10 +364,10 @@ fun TelaImagens(amb: Ambiente) {
                         }
                     },
                     habilitado = id.isNotBlank() && nomeArquivo.isNotBlank(),
-                    destaque = true,
+                    variante = VarianteBotao.ACENTO,
                 )
                 aviso?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
+                erro?.let { Text(it, color = Papel.erro, fontSize = 13.sp) }
             }
         }
     }
@@ -321,22 +399,31 @@ fun TelaAvaliacoes(amb: Ambiente) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().papelRulado(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            TituloPagina(
-                "Avaliações",
-                "Consulte a reputação do vendedor e registre sua experiência após a conclusão da negociação.",
-            )
+            CabecalhoAnuncio {
+                if (amb.navegador.podeVoltar) amb.navegador.voltar()
+                else amb.navegador.reiniciar(Tela.PERFIL)
+            }
         }
+
         item {
-            PapelCartao {
+            PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
                 Etiqueta("Registrar avaliação")
-                CampoTexto("Nota de 1 a 5", nota) { nota = it }
-                CampoTexto("Comentário", comentario) { comentario = it }
+                MarcaTexto("Avaliações", "Avaliações", 38.sp)
+                Text(
+                    "Consulte a reputação do vendedor e registre sua experiência após a conclusão da negociação.",
+                    color = Papel.textoSecundario,
+                    fontSize = 14.sp,
+                )
+                CampoTexto("Nota de 1 a 5", nota, placeholder = "5") { nota = it }
+                CampoTexto("Comentário", comentario, placeholder = "Como foi a negociação?") { comentario = it }
                 PapelBotao(
-                    "Enviar avaliação", aoClicar = {
+                    "Enviar avaliação",
+                    modifier = Modifier.fillMaxWidth(),
+                    aoClicar = {
                         escopo.launch {
                             erro = null
                             aviso = null
@@ -354,30 +441,152 @@ fun TelaAvaliacoes(amb: Ambiente) {
                         }
                     },
                     habilitado = amb.anuncioId.isNotBlank() && (nota.toIntOrNull() ?: 0) in 1..5,
-                    destaque = true,
+                    variante = VarianteBotao.ACENTO,
                 )
                 aviso?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
+                erro?.let { Text(it, color = Papel.erro, fontSize = 13.sp) }
             }
         }
+
         if (carregando) item { Carregando("Carregando avaliações...") }
+
         dados?.let { dadosAvaliacoes ->
             item {
-                PapelCartao {
+                PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
                     Etiqueta("Resumo")
                     LinhaResumo("Média", decimalTexto(dadosAvaliacoes.media))
                     LinhaResumo("Total de avaliações", "${dadosAvaliacoes.total}")
                 }
             }
             items(dadosAvaliacoes.avaliacoes, key = { it.id }) { avaliacao ->
-                PapelCartao {
-                    Text("Nota ${avaliacao.nota}", color = Papel.tinta, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
+                    Etiqueta("Nota ${avaliacao.nota}", cor = Papel.verde)
                     avaliacao.comentario?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, color = Papel.tinta, fontSize = 13.sp)
+                        Text(it, color = Papel.tinta, fontSize = 14.sp)
                     }
-                    Text(avaliacao.criadoEm, color = Papel.suave, fontSize = 11.sp)
+                    Text(
+                        avaliacao.criadoEm,
+                        color = Papel.textoSecundario,
+                        fontFamily = Tipografia.mono,
+                        fontSize = 11.sp,
+                    )
                 }
             }
         }
     }
 }
+
+@Composable
+private fun CabecalhoAnuncio(voltar: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth().height(6.dp).background(Papel.amarelo))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "← Voltar",
+                color = Papel.tinta,
+                fontSize = 14.sp,
+                modifier = Modifier.clickable(onClick = voltar),
+            )
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    "desapego",
+                    color = Papel.tinta,
+                    fontFamily = Tipografia.mao,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                )
+                Text(
+                    ".",
+                    color = Papel.verde,
+                    fontFamily = Tipografia.mao,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CampoDescricao(valor: String, aoMudar: (String) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Rotulo("Descrição")
+        OutlinedTextField(
+            value = valor,
+            onValueChange = aoMudar,
+            placeholder = {
+                Text(
+                    "Estado de conservação, edição, detalhes que ajudam quem for comprar",
+                    color = Papel.placeholder,
+                )
+            },
+            shape = Formas.campo,
+            textStyle = TextStyle(fontFamily = Tipografia.corpo, fontSize = 16.sp, color = Papel.tinta),
+            modifier = Modifier.fillMaxWidth().height(128.dp),
+        )
+    }
+}
+
+@Composable
+private fun TileCategoria(
+    rotulo: String,
+    selecionado: Boolean,
+    modifier: Modifier = Modifier,
+    aoClicar: () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .graphicsLayer(rotationZ = if (selecionado) -1.5f else 0f)
+            .then(if (selecionado) Modifier.sombra(3.dp, 3.dp, forma = Formas.categoria) else Modifier)
+            .clip(Formas.categoria)
+            .background(if (selecionado) Papel.amarelo else Papel.cartao)
+            .border(2.dp, Papel.tinta, Formas.categoria)
+            .clickable(onClick = aoClicar)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            rotulo,
+            color = Papel.tinta,
+            fontFamily = Tipografia.corpo,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun CaixaErroAnuncio(texto: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(Formas.erro)
+            .background(Papel.fundoErro)
+            .border(2.dp, Papel.erro, Formas.erro)
+            .padding(12.dp),
+    ) {
+        Text(texto, color = Papel.erro, fontSize = 13.sp)
+    }
+}
+
+private fun precoDigitado(texto: String): Double? = texto.replace(",", ".").toDoubleOrNull()
+
+private fun rotuloCategoria(valor: String): String = when (valor) {
+    "LIVROS" -> "Livros"
+    "ELETRONICOS" -> "Eletrônicos"
+    "ENGENHARIA" -> "Engenharia"
+    "COMPUTACAO" -> "Computação"
+    "MOVEIS" -> "Móveis"
+    "VESTUARIO" -> "Vestuário"
+    "PAPELARIA" -> "Papelaria"
+    "OUTROS" -> "Outros"
+    else -> rotuloEnum(valor)
+}
+
+private fun rotuloEnum(valor: String): String =
+    valor.lowercase().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }

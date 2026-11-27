@@ -1,10 +1,22 @@
 package com.marketplace.desapego.shared
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,17 +25,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+
+private enum class EtapaVerificacao { AGUARDANDO, VERIFICADO, EXPIRADO }
+
+private enum class EtapaRecuperacao { PEDIR, ENVIADO, REDEFINIR }
 
 @Composable
 fun TelaEntrar(amb: Ambiente) {
     var email by remember { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
     var refresh by remember { mutableStateOf("") }
+    var mostrarRenovacao by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
     var erro by remember { mutableStateOf<String?>(null) }
     var ocupado by remember { mutableStateOf(false) }
@@ -31,90 +59,92 @@ fun TelaEntrar(amb: Ambiente) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().papelRulado(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            TituloPagina(
-                "Acesse sua conta",
-                "Entre com o e-mail usado no cadastro para anunciar, negociar e acompanhar seus itens.",
-            )
-        }
-
-        item {
-            PapelCartao {
-                Etiqueta("Credenciais")
-                CampoTexto("E-mail", email) { email = it }
-                CampoTexto("Senha", senha, aoMudar = { senha = it }, secreto = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PapelBotao(
-                        "Entrar", aoClicar = {
-                            escopo.launch {
-                                ocupado = true
-                                erro = null
-                                mensagem = null
-                                try {
-                                    val resposta = amb.api.login(email, senha)
-                                    mensagem = "Sessão iniciada. Tipo de acesso: ${resposta.tipo}."
-                                    amb.aoMudarSessao()
-                                    amb.navegador.reiniciar(Tela.PERFIL)
-                                } catch (e: Exception) {
-                                    erro = e.message ?: "Não foi possível iniciar a sessão."
-                                } finally {
-                                    ocupado = false
-                                }
-                            }
-                        },
-                        habilitado = !ocupado && email.isNotBlank() && senha.isNotBlank(),
-                        destaque = true,
-                    )
-                    PapelBotao("Criar conta") { amb.navegador.ir(Tela.CRIAR_CONTA) }
-                }
-                mensagem?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
+            CabecalhoAuth {
+                if (amb.navegador.podeVoltar) amb.navegador.voltar()
+                else amb.navegador.reiniciar(Tela.LANDING)
             }
         }
 
         item {
-            PapelCartao {
-                Etiqueta("Renovação de sessão")
+            CartaoComTapa(460.dp) {
+                Etiqueta("Já tem conta")
+                MarcaTexto("Entrar", "Entrar", 38.sp)
                 Text(
-                    "Informe um refresh token válido para obter novas credenciais de acesso sem digitar a senha.",
-                    color = Papel.suave,
-                    fontSize = 13.sp,
+                    "Pra anunciar algo e combinar com quem se interessar",
+                    color = Papel.textoSecundario,
+                    fontSize = 14.sp,
                 )
-                CampoTexto("Refresh token", refresh) { refresh = it }
+                CampoTexto("E-mail", email, placeholder = "seuemail@unifor.br") { email = it }
+                CampoTexto("Senha", senha, secreto = true, placeholder = "••••••••") { senha = it }
+                erro?.let { CaixaErroAuth(it) }
                 PapelBotao(
-                    "Renovar acesso", aoClicar = {
+                    if (ocupado) "Entrando..." else "Entrar",
+                    modifier = Modifier.fillMaxWidth(),
+                    aoClicar = {
                         escopo.launch {
+                            ocupado = true
                             erro = null
                             mensagem = null
                             try {
-                                val resposta = amb.api.refresh(refresh)
-                                mensagem = "Acesso renovado. Tipo de acesso: ${resposta.tipo}."
+                                val resposta = amb.api.login(email, senha)
+                                mensagem = "Sessão iniciada. Tipo de acesso: ${resposta.tipo}."
                                 amb.aoMudarSessao()
                                 amb.navegador.reiniciar(Tela.PERFIL)
-                            } catch (e: Exception) {
-                                erro = e.message ?: "Não foi possível renovar o acesso."
+                            } catch (_: Exception) {
+                                erro = "E-mail ou senha incorretos."
+                            } finally {
+                                ocupado = false
                             }
                         }
                     },
-                    habilitado = refresh.isNotBlank(),
+                    habilitado = !ocupado && email.isNotBlank() && senha.isNotBlank(),
+                    variante = VarianteBotao.ACENTO,
                 )
-                PapelBotao("Esqueci minha senha") { amb.navegador.ir(Tela.RECUPERAR_SENHA) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
-            }
-        }
-
-        item {
-            PapelCartao {
-                Etiqueta("Privacidade")
-                Text(
-                    "Suas credenciais são usadas apenas para autenticar as chamadas à API. " +
-                        "O aplicativo não armazena a senha após o ingresso.",
-                    color = Papel.tinta,
-                    fontSize = 13.sp,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Ainda não tem conta?", color = Papel.textoSecundario, fontSize = 13.sp)
+                    Spacer(modifier = Modifier.height(0.dp).padding(start = 6.dp))
+                    LinkAuth("Cadastra aqui") { amb.navegador.ir(Tela.CRIAR_CONTA) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+                ) {
+                    LinkSecundario("Esqueci minha senha") { amb.navegador.ir(Tela.RECUPERAR_SENHA) }
+                    LinkSecundario("Renovar acesso") { mostrarRenovacao = !mostrarRenovacao }
+                }
+                if (mostrarRenovacao) {
+                    CampoTexto("Refresh token", refresh, placeholder = "Refresh token") { refresh = it }
+                    PapelBotao(
+                        "Renovar acesso",
+                        modifier = Modifier.fillMaxWidth(),
+                        aoClicar = {
+                            escopo.launch {
+                                erro = null
+                                mensagem = null
+                                try {
+                                    val resposta = amb.api.refresh(refresh)
+                                    mensagem = "Acesso renovado. Tipo de acesso: ${resposta.tipo}."
+                                    amb.aoMudarSessao()
+                                    amb.navegador.reiniciar(Tela.PERFIL)
+                                } catch (e: Exception) {
+                                    erro = e.message ?: "Não foi possível renovar o acesso."
+                                }
+                            }
+                        },
+                        habilitado = refresh.isNotBlank(),
+                        variante = VarianteBotao.TRANSPARENTE,
+                    )
+                }
+                mensagem?.let { Text(it, color = Papel.destaque, fontSize = 12.sp) }
             }
         }
     }
@@ -125,64 +155,65 @@ fun TelaCriarConta(amb: Ambiente) {
     var nome by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
-    var confirmacao by remember { mutableStateOf("") }
-    var mensagem by remember { mutableStateOf<String?>(null) }
     var erro by remember { mutableStateOf<String?>(null) }
+    var ocupado by remember { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().papelRulado(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            TituloPagina(
-                "Criar conta",
-                "Cadastre-se para publicar anúncios e negociar com outros estudantes do campus.",
-            )
-        }
-
-        item {
-            PapelCartao {
-                Etiqueta("Dados cadastrais")
-                CampoTexto("Nome completo", nome) { nome = it }
-                CampoTexto("E-mail institucional", email) { email = it }
-                CampoTexto("Senha", senha, aoMudar = { senha = it }, secreto = true)
-                CampoTexto("Confirmar senha", confirmacao, aoMudar = { confirmacao = it }, secreto = true)
-                if (senha.isNotBlank() && senha != confirmacao) {
-                    Text("As senhas informadas não coincidem.", color = Papel.aviso, fontSize = 12.sp)
-                }
-                PapelBotao(
-                    "Concluir cadastro", aoClicar = {
-                        escopo.launch {
-                            erro = null
-                            mensagem = null
-                            try {
-                                val resposta = amb.api.cadastro(nome, email, senha)
-                                mensagem = resposta.mensagem.ifBlank { "Cadastro realizado. Verifique seu e-mail para ativar a conta." }
-                            } catch (e: Exception) {
-                                erro = e.message ?: "Não foi possível concluir o cadastro."
-                            }
-                        }
-                    },
-                    habilitado = nome.isNotBlank() && email.isNotBlank() && senha.isNotBlank() && senha == confirmacao,
-                    destaque = true,
-                )
-                mensagem?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
+            CabecalhoAuth {
+                if (amb.navegador.podeVoltar) amb.navegador.voltar()
+                else amb.navegador.reiniciar(Tela.LANDING)
             }
         }
 
         item {
-            PapelCartao {
-                Etiqueta("Próximos passos")
+            CartaoComTapa(460.dp, Papel.branco) {
+                Etiqueta("Primeira vez aqui")
+                MarcaTexto("Criar conta", "Criar conta", 38.sp)
                 Text(
-                    "Após o cadastro, confirme o endereço de e-mail para liberar o ingresso na plataforma.",
-                    color = Papel.tinta,
-                    fontSize = 13.sp,
+                    "Só precisa disso pra começar a anunciar",
+                    color = Papel.textoSecundario,
+                    fontSize = 14.sp,
                 )
-                PapelBotao("Verificar e-mail") { amb.navegador.ir(Tela.VERIFICAR_EMAIL) }
-                PapelBotao("Já tenho conta") { amb.navegador.ir(Tela.ENTRAR) }
+                CampoTexto("Nome", nome, placeholder = "Seu nome") { nome = it }
+                CampoTexto("E-mail", email, placeholder = "seuemail@unifor.br") { email = it }
+                CampoTexto("Senha", senha, secreto = true, placeholder = "••••••••") { senha = it }
+                erro?.let { CaixaErroAuth(it) }
+                PapelBotao(
+                    if (ocupado) "Criando conta..." else "Criar conta",
+                    modifier = Modifier.fillMaxWidth(),
+                    aoClicar = {
+                        escopo.launch {
+                            ocupado = true
+                            erro = null
+                            try {
+                                amb.api.cadastro(nome, email, senha)
+                                amb.navegador.ir(Tela.VERIFICAR_EMAIL)
+                            } catch (_: Exception) {
+                                erro = "Esse e-mail já está cadastrado."
+                            } finally {
+                                ocupado = false
+                            }
+                        }
+                    },
+                    habilitado = !ocupado && nome.isNotBlank() && email.isNotBlank() && senha.isNotBlank(),
+                    variante = VarianteBotao.ACENTO,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Já tem conta?", color = Papel.textoSecundario, fontSize = 13.sp)
+                    Spacer(modifier = Modifier.height(0.dp).padding(start = 6.dp))
+                    LinkAuth("Entra aqui") { amb.navegador.ir(Tela.ENTRAR) }
+                }
             }
         }
     }
@@ -190,75 +221,120 @@ fun TelaCriarConta(amb: Ambiente) {
 
 @Composable
 fun TelaVerificarEmail(amb: Ambiente) {
+    var etapa by remember { mutableStateOf(EtapaVerificacao.AGUARDANDO) }
     var token by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var mensagem by remember { mutableStateOf<String?>(null) }
-    var erro by remember { mutableStateOf<String?>(null) }
     val escopo = rememberCoroutineScope()
+
+    fun reenviar() {
+        escopo.launch {
+            mensagem = null
+            try {
+                amb.api.reenviarVerificacao(email)
+                etapa = EtapaVerificacao.AGUARDANDO
+                mensagem = "Link reenviado. Confira tua caixa de entrada."
+            } catch (e: Exception) {
+                mensagem = e.message ?: "Não foi possível reenviar o e-mail."
+            }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().papelRulado(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            TituloPagina(
-                "Verificar e-mail",
-                "Confirme seu endereço para ativar a conta e acessar todos os recursos da plataforma.",
-            )
-        }
+        item { CabecalhoAuth { amb.navegador.ir(Tela.CRIAR_CONTA) } }
 
         item {
-            PapelCartao {
-                Etiqueta("Token de verificação")
-                CampoTexto("Token recebido por e-mail", token) { token = it }
-                PapelBotao(
-                    "Confirmar e-mail", aoClicar = {
-                        escopo.launch {
-                            erro = null
-                            mensagem = null
-                            try {
-                                amb.api.verificarEmail(token)
-                                mensagem = "E-mail confirmado com sucesso."
-                            } catch (e: Exception) {
-                                erro = e.message ?: "Não foi possível confirmar o e-mail."
-                            }
+            CartaoComTapa(480.dp) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    when (etapa) {
+                        EtapaVerificacao.AGUARDANDO -> {
+                            Etiqueta("Quase lá")
+                            TituloMao("Confirma teu e-mail", 38.sp)
+                            Text(
+                                "Mandamos um link pra",
+                                color = Papel.textoSecundario,
+                                fontSize = 15.sp,
+                                textAlign = TextAlign.Center,
+                            )
+                            CaixaTracejada(email.ifBlank { "seuemail@unifor.br" })
+                            Text(
+                                "Abre o e-mail e clica no link pra liberar a conta.",
+                                color = Papel.textoSecundario,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center,
+                            )
+                            CampoTexto("Token recebido por e-mail", token, placeholder = "Token") { token = it }
+                            PapelBotao(
+                                "Reenviar e-mail",
+                                modifier = Modifier.fillMaxWidth(),
+                                aoClicar = { reenviar() },
+                                variante = VarianteBotao.ACENTO,
+                            )
+                            PapelBotao(
+                                "Já confirmei, entrar",
+                                modifier = Modifier.fillMaxWidth(),
+                                aoClicar = {
+                                    escopo.launch {
+                                        mensagem = null
+                                        try {
+                                            amb.api.verificarEmail(token)
+                                            etapa = EtapaVerificacao.VERIFICADO
+                                        } catch (_: Exception) {
+                                            etapa = EtapaVerificacao.EXPIRADO
+                                        }
+                                    }
+                                },
+                                variante = VarianteBotao.TRANSPARENTE,
+                            )
                         }
-                    },
-                    habilitado = token.isNotBlank(),
-                    destaque = true,
-                )
-                mensagem?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
-            }
-        }
 
-        item {
-            PapelCartao {
-                Etiqueta("Reenviar confirmação")
-                Text(
-                    "Não recebeu o token? Solicite um novo envio para o e-mail cadastrado.",
-                    color = Papel.suave,
-                    fontSize = 13.sp,
-                )
-                CampoTexto("E-mail cadastrado", email) { email = it }
-                PapelBotao(
-                    "Reenviar", aoClicar = {
-                        escopo.launch {
-                            erro = null
-                            mensagem = null
-                            try {
-                                amb.api.reenviarVerificacao(email)
-                                mensagem = "Solicitação registrada. Confira sua caixa de entrada."
-                            } catch (e: Exception) {
-                                erro = e.message ?: "Não foi possível reenviar a confirmação."
-                            }
+                        EtapaVerificacao.VERIFICADO -> {
+                            Etiqueta("Deu certo")
+                            TituloMao("E-mail confirmado", 38.sp)
+                            Text(
+                                "Agora é só entrar e começar a anunciar.",
+                                color = Papel.textoSecundario,
+                                fontSize = 15.sp,
+                                textAlign = TextAlign.Center,
+                            )
+                            PapelBotao(
+                                "Entrar",
+                                modifier = Modifier.fillMaxWidth(),
+                                aoClicar = { amb.navegador.ir(Tela.ENTRAR) },
+                                variante = VarianteBotao.ACENTO,
+                            )
                         }
-                    },
-                    habilitado = email.isNotBlank(),
-                )
-                mensagem?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
+
+                        EtapaVerificacao.EXPIRADO -> {
+                            Etiqueta("Link inválido", cor = Papel.erro)
+                            TituloMao("Esse link não vale mais", 38.sp)
+                            Text(
+                                "Ele pode ter expirado ou já ter sido usado. Pede outro e confirma de novo.",
+                                color = Papel.textoSecundario,
+                                fontSize = 15.sp,
+                                textAlign = TextAlign.Center,
+                            )
+                            PapelBotao(
+                                "Reenviar e-mail",
+                                modifier = Modifier.fillMaxWidth(),
+                                aoClicar = { reenviar() },
+                                variante = VarianteBotao.ACENTO,
+                            )
+                        }
+                    }
+                    mensagem?.let {
+                        Text(it, color = Papel.destaque, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    }
+                }
             }
         }
     }
@@ -266,86 +342,121 @@ fun TelaVerificarEmail(amb: Ambiente) {
 
 @Composable
 fun TelaRecuperarSenha(amb: Ambiente) {
+    var etapa by remember { mutableStateOf(EtapaRecuperacao.PEDIR) }
     var email by remember { mutableStateOf("") }
     var token by remember { mutableStateOf("") }
     var novaSenha by remember { mutableStateOf("") }
-    var confirmacao by remember { mutableStateOf("") }
-    var mensagem by remember { mutableStateOf<String?>(null) }
     var erro by remember { mutableStateOf<String?>(null) }
+    var ocupado by remember { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().papelRulado(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item {
-            TituloPagina(
-                "Recuperar senha",
-                "Solicite um token de recuperação e defina uma nova senha para o seu cadastro.",
-            )
-        }
+        item { CabecalhoAuth { amb.navegador.ir(Tela.ENTRAR) } }
 
         item {
-            PapelCartao {
-                Etiqueta("Solicitação")
-                CampoTexto("E-mail cadastrado", email) { email = it }
-                PapelBotao(
-                    "Solicitar recuperação", aoClicar = {
-                        escopo.launch {
-                            erro = null
-                            mensagem = null
-                            try {
-                                amb.api.recuperarSenha(email)
-                                mensagem = "Instruções enviadas para o e-mail informado."
-                            } catch (e: Exception) {
-                                erro = e.message ?: "Não foi possível solicitar a recuperação."
-                            }
+            CartaoComTapa(460.dp) {
+                when (etapa) {
+                    EtapaRecuperacao.PEDIR -> {
+                        Etiqueta("Esqueceu a senha")
+                        MarcaTexto("Recuperar", "Recuperar", 38.sp)
+                        Text(
+                            "Digita teu e-mail e a gente manda um link pra criar uma senha nova",
+                            color = Papel.textoSecundario,
+                            fontSize = 14.sp,
+                        )
+                        CampoTexto("E-mail", email, placeholder = "seuemail@unifor.br") { email = it }
+                        erro?.let { CaixaErroAuth(it) }
+                        PapelBotao(
+                            if (ocupado) "Enviando..." else "Enviar link",
+                            modifier = Modifier.fillMaxWidth(),
+                            aoClicar = {
+                                escopo.launch {
+                                    ocupado = true
+                                    erro = null
+                                    try {
+                                        amb.api.recuperarSenha(email)
+                                        etapa = EtapaRecuperacao.ENVIADO
+                                    } catch (e: Exception) {
+                                        erro = e.message ?: "Não foi possível enviar o link."
+                                    } finally {
+                                        ocupado = false
+                                    }
+                                }
+                            },
+                            habilitado = !ocupado && email.isNotBlank(),
+                            variante = VarianteBotao.ACENTO,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Lembrou?", color = Papel.textoSecundario, fontSize = 13.sp)
+                            Spacer(modifier = Modifier.height(0.dp).padding(start = 6.dp))
+                            LinkAuth("Entra aqui") { amb.navegador.ir(Tela.ENTRAR) }
                         }
-                    },
-                    habilitado = email.isNotBlank(),
-                )
-                mensagem?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
-            }
-        }
+                    }
 
-        item {
-            PapelCartao {
-                Etiqueta("Nova senha")
-                CampoTexto("Token de recuperação", token) { token = it }
-                CampoTexto("Nova senha", novaSenha, aoMudar = { novaSenha = it }, secreto = true)
-                CampoTexto("Confirmar nova senha", confirmacao, aoMudar = { confirmacao = it }, secreto = true)
-                PapelBotao(
-                    "Salvar nova senha", aoClicar = {
-                        escopo.launch {
-                            erro = null
-                            mensagem = null
-                            try {
-                                amb.api.redefinirSenha(token, novaSenha)
-                                mensagem = "Senha atualizada. Você já pode entrar com as novas credenciais."
-                            } catch (e: Exception) {
-                                erro = e.message ?: "Não foi possível atualizar a senha."
-                            }
+                    EtapaRecuperacao.ENVIADO -> {
+                        TituloMao("Olha teu e-mail", 38.sp)
+                        Text(
+                            "Se esse e-mail tiver conta, o link já está a caminho. Pode demorar um minutinho.",
+                            color = Papel.textoSecundario,
+                            fontSize = 15.sp,
+                        )
+                        PapelBotao(
+                            "Voltar pro login",
+                            modifier = Modifier.fillMaxWidth(),
+                            aoClicar = { amb.navegador.ir(Tela.ENTRAR) },
+                            variante = VarianteBotao.TRANSPARENTE,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            LinkSecundario("Já tenho o link") { etapa = EtapaRecuperacao.REDEFINIR }
                         }
-                    },
-                    habilitado = token.isNotBlank() && novaSenha.isNotBlank() && novaSenha == confirmacao,
-                    destaque = true,
-                )
-                mensagem?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
-                erro?.let { Text(it, color = Papel.aviso, fontSize = 13.sp) }
-            }
-        }
+                    }
 
-        item {
-            PapelCartao {
-                Text(
-                    "Por segurança, não compartilhe o token de recuperação. ",
-                    color = Papel.tinta,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                PapelBotao("Voltar para ingresso") { amb.navegador.ir(Tela.ENTRAR) }
+                    EtapaRecuperacao.REDEFINIR -> {
+                        Etiqueta("Link validado")
+                        MarcaTexto("Senha nova", "Senha nova", 38.sp)
+                        Text(
+                            "Escolhe uma senha forte pra proteger tua conta",
+                            color = Papel.textoSecundario,
+                            fontSize = 14.sp,
+                        )
+                        CampoTexto("Nova senha", novaSenha, secreto = true, placeholder = "••••••••") { novaSenha = it }
+                        CampoTexto("Token recebido por e-mail", token, placeholder = "Token") { token = it }
+                        CaixaChecklist()
+                        erro?.let { CaixaErroAuth(it) }
+                        PapelBotao(
+                            if (ocupado) "Salvando..." else "Salvar senha nova",
+                            modifier = Modifier.fillMaxWidth(),
+                            aoClicar = {
+                                escopo.launch {
+                                    ocupado = true
+                                    erro = null
+                                    try {
+                                        amb.api.redefinirSenha(token, novaSenha)
+                                        amb.navegador.ir(Tela.ENTRAR)
+                                    } catch (e: Exception) {
+                                        erro = e.message ?: "Não foi possível salvar a senha nova."
+                                    } finally {
+                                        ocupado = false
+                                    }
+                                }
+                            },
+                            habilitado = !ocupado && token.isNotBlank() && novaSenha.isNotBlank(),
+                            variante = VarianteBotao.ACENTO,
+                        )
+                    }
+                }
             }
         }
     }
@@ -354,38 +465,275 @@ fun TelaRecuperarSenha(amb: Ambiente) {
 @Composable
 fun TelaEstados(amb: Ambiente) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().papelRulado().padding(0.dp),
+        modifier = Modifier.fillMaxSize().papelRulado(),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            TituloPagina(
-                "Estados da interface",
-                "Referência visual dos componentes usados em todas as telas do aplicativo.",
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Etiqueta("Folhas soltas")
+                MarcaTexto("Estados da interface", "Estados da interface", 38.sp)
+            }
         }
+
         item {
-            PapelCartao {
-                Etiqueta("Ações")
-                PapelBotao("Ação principal", aoClicar = {}, destaque = true)
-                PapelBotao("Ação secundária", aoClicar = {})
-                PapelBotao("Ação indisponível", aoClicar = {}, habilitado = false)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PapelChip("Selecionado", true) {}
-                    PapelChip("Disponível", false) {}
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Folha("Anúncios · carregando", Modifier.weight(1f)) {
+                    Carregando("Carregando anúncios...")
+                }
+                Folha("Anúncios · erro", Modifier.weight(1f)) {
+                    CaixaErroAuth("Não foi possível carregar os anúncios.")
                 }
             }
         }
-        item { Carregando() }
-        item { EstadoVazio("Nenhum item foi encontrado para os critérios informados.", "Limpar filtros") {} }
-        item { EstadoErro("Não foi possível concluir a solicitação.") {} }
+
         item {
-            PapelCartao {
-                Etiqueta("Sessão")
-                LinhaResumo("Base da API", amb.api.baseUrl)
-                LinhaResumo("Versão do cliente", appVersion)
-                LinhaResumo("Versão da API", ApiConfig.API_VERSION)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Folha("Anúncios · categoria vazia", Modifier.weight(1f)) {
+                    Text("Nenhum anúncio nessa categoria ainda.", color = Papel.tinta, fontSize = 15.sp)
+                    PapelBotao(
+                        "Seja o primeiro a anunciar",
+                        modifier = Modifier.fillMaxWidth(),
+                        aoClicar = { amb.navegador.ir(Tela.ANUNCIAR) },
+                        variante = VarianteBotao.ESCURO,
+                    )
+                }
+                Folha("Anúncios · nenhum publicado", Modifier.weight(1f)) {
+                    Text("Ainda não tem nenhum anúncio publicado.", color = Papel.tinta, fontSize = 15.sp)
+                    PapelBotao(
+                        "Seja o primeiro a anunciar",
+                        modifier = Modifier.fillMaxWidth(),
+                        aoClicar = { amb.navegador.ir(Tela.ANUNCIAR) },
+                        variante = VarianteBotao.ESCURO,
+                    )
+                }
             }
         }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Folha("Detalhe · anúncio não encontrado", Modifier.weight(1f)) {
+                    Text("Não achei esse anúncio. Pode já ter sido removido.", color = Papel.tinta, fontSize = 15.sp)
+                    PapelBotao(
+                        "Ver todos os anúncios",
+                        modifier = Modifier.fillMaxWidth(),
+                        aoClicar = { amb.navegador.ir(Tela.ANUNCIOS) },
+                        variante = VarianteBotao.ESCURO,
+                    )
+                }
+                Folha("Detalhe · sem contato", Modifier.weight(1f)) {
+                    CaixaTracejada("Quem anunciou não deixou contato pra esse item.")
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Folha("Card · sem foto", Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(4f / 3f)
+                            .clip(Formas.anuncio)
+                            .background(Papel.fotoFundo)
+                            .hachuraFoto()
+                            .border(2.dp, Papel.tinta, Formas.anuncio),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("Sem foto", color = Papel.textoSecundario, fontSize = 13.sp)
+                    }
+                }
+                Folha("Botões · enviando", Modifier.weight(1f)) {
+                    PapelBotao("Entrando...", modifier = Modifier.fillMaxWidth(), habilitado = false)
+                    PapelBotao("Criando conta...", modifier = Modifier.fillMaxWidth(), habilitado = false)
+                    PapelBotao("Publicando...", modifier = Modifier.fillMaxWidth(), habilitado = false)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CabecalhoAuth(voltar: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth().height(6.dp).background(Papel.amarelo))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "← Voltar",
+                color = Papel.tinta,
+                fontSize = 14.sp,
+                modifier = Modifier.clickable(onClick = voltar),
+            )
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    "desapego",
+                    color = Papel.tinta,
+                    fontFamily = Tipografia.mao,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                )
+                Text(
+                    ".",
+                    color = Papel.verde,
+                    fontFamily = Tipografia.mao,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CartaoComTapa(
+    maxLargura: Dp,
+    corTapa: Color = Papel.amarelo,
+    conteudo: @Composable ColumnScope.() -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth().widthIn(max = maxLargura)) {
+        PapelCartao(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), conteudo = conteudo)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .sombra(2.dp, 2.dp, forma = Formas.fita)
+                .clip(Formas.fita)
+                .background(corTapa)
+                .border(2.dp, Papel.tinta, Formas.fita)
+                .fillMaxWidth(0.9f)
+                .height(14.dp),
+        )
+    }
+}
+
+@Composable
+private fun LinkAuth(texto: String, aoClicar: () -> Unit) {
+    Text(
+        texto,
+        color = Papel.verde,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier.clickable(onClick = aoClicar),
+    )
+}
+
+@Composable
+private fun LinkSecundario(texto: String, aoClicar: () -> Unit) {
+    Text(
+        texto,
+        color = Papel.textoSecundario,
+        fontSize = 11.sp,
+        modifier = Modifier.clickable(onClick = aoClicar),
+    )
+}
+
+@Composable
+private fun CaixaErroAuth(texto: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(Formas.erro)
+            .background(Papel.fundoErro)
+            .border(2.dp, Papel.erro, Formas.erro)
+            .padding(12.dp),
+    ) {
+        Text(texto, color = Papel.erro, fontSize = 13.sp)
+    }
+}
+
+private fun Modifier.bordaTracejada(): Modifier = drawBehind {
+    val raio = 8.dp.toPx()
+    val espaco = floatArrayOf(8.dp.toPx(), 6.dp.toPx())
+    drawRoundRect(
+        color = Papel.cinzaFuro,
+        topLeft = Offset.Zero,
+        size = size,
+        cornerRadius = CornerRadius(raio, raio),
+        style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(espaco)),
+    )
+}
+
+@Composable
+private fun CaixaTracejada(texto: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(Formas.mini)
+            .background(Papel.edicao)
+            .bordaTracejada()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            texto,
+            color = Papel.textoSecundario,
+            fontFamily = Tipografia.corpo,
+            fontSize = 13.sp,
+            lineHeight = 22.sp,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun CaixaChecklist() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(Formas.mini)
+            .background(Papel.edicao)
+            .bordaTracejada()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        ItemChecklist("✔", true, "De 8 a 72 caracteres")
+        ItemChecklist("✔", true, "Uma letra maiúscula e uma minúscula")
+        ItemChecklist("☐", false, "Um número")
+        ItemChecklist("☐", false, "Um símbolo")
+    }
+}
+
+@Composable
+private fun ItemChecklist(marca: String, conferido: Boolean, texto: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            marca,
+            color = if (conferido) Papel.verdeClaro else Papel.cinzaFuro,
+            fontFamily = Tipografia.mono,
+            fontSize = 16.sp,
+        )
+        Text(texto, color = Papel.textoSecundario, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun Folha(
+    rotulo: String,
+    modifier: Modifier = Modifier,
+    conteudo: @Composable ColumnScope.() -> Unit,
+) {
+    PapelCartao(modifier = modifier.heightIn(min = 230.dp)) {
+        Rotulo(rotulo)
+        conteudo()
     }
 }
