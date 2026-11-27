@@ -26,7 +26,7 @@ Tokens ficam apenas em memória.
 
 | Item | Versão |
 | --- | --- |
-| Cliente (semver) | `1.1.0` — único lugar: `gradle.properties` (`appVersion` / `appVersionCode`) |
+| Cliente (semver) | `1.1.2` — único lugar: `gradle.properties` (`appVersion` / `appVersionCode`) |
 | API consumida | `v1` (prefixo `/api/v1`) |
 | Kotlin | 2.4.21 |
 | Compose Multiplatform | 1.12.2 |
@@ -44,7 +44,7 @@ Tokens ficam apenas em memória.
 - `Json.ignoreUnknownKeys = true`: campos novos adicionados em `v1` são ignorados com segurança.
 - Paginação segue o contrato `content/page/size/totalElements/totalPages/first/last`.
 - Erros são convertidos em `ApiException`, com `codigo`, `status`, `mensagem` e `correlationId` do `ErroResponse`.
-- A versão do app é exibida no topo da UI e vem de `appVersion`: `BuildConfig.APP_VERSION` no Android,
+- A versão do app vem de `appVersion`: `BuildConfig.APP_VERSION` no Android,
   `-Ddesapego.app.version` no desktop e meta tag `desapego-app-version` na web.
 
 ### Versionamento do repositório
