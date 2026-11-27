@@ -81,6 +81,35 @@ http://localhost:3000/?api=http%3A%2F%2Flocalhost%3A8080
 
 Se o front web for hospedado em outro domínio, adicione essa origem em `CORS_ALLOWED_ORIGINS` no backend.
 
+## Publicação na Cloudflare Pages
+
+O workflow `.github/workflows/deploy-pages.yml` compila o Kotlin/Wasm e publica
+`webApp/build/dist/wasmJs/productionExecutable` a cada push em `main`. O projeto chama-se
+`desapego-universitario-front` e a URL padrão é `https://desapego-universitario-front.pages.dev`.
+
+Antes do primeiro deploy, cadastre dois secrets no repositório (`Settings → Secrets and variables → Actions`):
+
+| Secret | Obtenção |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | Dashboard da Cloudflare → visão geral da conta |
+| `CLOUDFLARE_API_TOKEN` | `My Profile → API Tokens`, com permissão `Account:Cloudflare Pages:Edit` |
+
+O token precisa de acesso à conta que hospeda o projeto. O workflow cria o projeto caso ele não exista
+e usa `--branch=main` como deployment de produção.
+
+Deploy manual, com as mesmas credenciais no ambiente:
+
+```bash
+./gradlew :webApp:wasmJsBrowserDistribution
+CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
+  npx --yes wrangler@4.168.0 pages deploy webApp/build/dist/wasmJs/productionExecutable \
+  --project-name=desapego-universitario-front --branch=main
+```
+
+Depois do primeiro deploy, adicione `https://desapego-universitario-front.pages.dev` em
+`CORS_ALLOWED_ORIGINS` no backend. O arquivo `_headers` incluído no bundle garante o MIME
+`application/wasm` para os binários.
+
 ## Comandos
 
 ```bash
