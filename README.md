@@ -23,14 +23,15 @@ A vitrine inicial mostra os anúncios públicos. Tokens ficam apenas em memória
 
 | Item | Versão |
 | --- | --- |
-| Cliente (semver) | `1.0.0` — único lugar: `gradle.properties` (`appVersion` / `appVersionCode`) |
+| Cliente (semver) | `1.0.1` — único lugar: `gradle.properties` (`appVersion` / `appVersionCode`) |
 | API consumida | `v1` (prefixo `/api/v1`) |
 | Kotlin | 2.4.21 |
 | Compose Multiplatform | 1.12.2 |
 | Ktor | 3.6.1 |
 | kotlinx.serialization | 1.13.0 |
-| Gradle | 8.14.4 (wrapper) |
-| Android Gradle Plugin | 8.13.0 |
+| Gradle | 9.4.1 (wrapper) |
+| Android Gradle Plugin | 9.2.0 (exige `compileSdk = 37`) |
+| Android (minSdk / targetSdk) | 23 / 36 |
 
 ### Versionamento da API
 
@@ -98,6 +99,7 @@ Build de produção/distribuição:
 Validações:
 
 ```bash
+./gradlew build
 ./gradlew :desktopApp:classes
 ./gradlew :webApp:compileKotlinWasmJs
 ./gradlew :webApp:wasmJsBrowserDevelopmentExecutableDistribution
@@ -110,4 +112,9 @@ Validações:
 - Tokens em memória: ao fechar o app, é preciso entrar de novo.
 - Enums são enviados em maiúsculas e recebidos como `String`, seguindo a política de compatibilidade do backend.
 - Upload de imagem no console usa um PNG 1x1 de teste (não há seletor de arquivos comum entre as plataformas).
-- Build Android não validado nesta máquina se não houver Android SDK instalado.
+- Build Android validado com Android SDK (API 37 + Build-Tools 37). Defina `ANDROID_HOME` ou `sdk.dir` em
+  `local.properties` (arquivo ignorado pelo git).
+- AGP 9.2 exige `android.builtInKotlin=false` e `android.newDsl=false` enquanto o módulo `shared` combina
+  `com.android.library` com `org.jetbrains.kotlin.multiplatform`. A migração para
+  `com.android.kotlin.multiplatform.library` remove essas opções e é necessária antes de atualizar para AGP 10.
+- `org.gradle.jvmargs` fixa `-XX:+UseParallelGC` para evitar um `SIGSEGV` do coletor G1 em JDK 21.0.13.
