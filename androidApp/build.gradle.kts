@@ -37,7 +37,7 @@ android {
 
     defaultConfig {
         applicationId = "com.marketplace.desapego.app"
-        minSdk = 21
+        minSdk = 23
         targetSdk = 36
         versionCode = providers.gradleProperty("appVersionCode").get().toInt()
         versionName = providers.gradleProperty("appVersion").get()
