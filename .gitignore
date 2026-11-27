@@ -3,6 +3,7 @@ build/
 local.properties
 *.iml
 .kotlin/
+.wrangler/
 kotlin-js-store/*
 !kotlin-js-store/wasm/
 kotlin-js-store/wasm/*
