@@ -7,7 +7,7 @@ private const val PNG_TESTE_BASE64 =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
 
 @OptIn(ExperimentalEncodingApi::class)
-private val PNG_TESTE: ByteArray by lazy { Base64.decode(PNG_TESTE_BASE64) }
+val PNG_TESTE: ByteArray by lazy { Base64.decode(PNG_TESTE_BASE64) }
 
 data class CampoOperacao(
     val chave: String,

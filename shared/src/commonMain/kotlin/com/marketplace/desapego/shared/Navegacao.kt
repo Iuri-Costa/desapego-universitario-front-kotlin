@@ -23,6 +23,7 @@ enum class Tela {
     IMAGENS,
     ESTADOS,
     STATUS,
+    OPERACOES,
 }
 
 class Navegador {

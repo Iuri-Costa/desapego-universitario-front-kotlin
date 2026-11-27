@@ -47,6 +47,16 @@ object Papel {
     )
 }
 
+fun precoTexto(valor: Double?): String {
+    if (valor == null) return "Valor a combinar"
+    val centavos = kotlin.math.round(valor * 100).toLong()
+    val parteInteira = centavos / 100
+    val parteDecimal = (centavos % 100).toString().padStart(2, '0')
+    return "R$ $parteInteira,$parteDecimal"
+}
+
+fun decimalTexto(valor: Double): String = valor.toString()
+
 fun Modifier.papelRulado(): Modifier = drawBehind {
     val espacamento = 40.dp.toPx()
     var posicao = 0f
@@ -87,10 +97,10 @@ fun PapelCartao(
 @Composable
 fun PapelBotao(
     texto: String,
-    aoClicar: () -> Unit,
     modifier: Modifier = Modifier,
     habilitado: Boolean = true,
     destaque: Boolean = false,
+    aoClicar: () -> Unit = {},
 ) {
     Button(
         onClick = aoClicar,
@@ -160,9 +170,9 @@ fun Etiqueta(texto: String) {
 fun CampoTexto(
     rotulo: String,
     valor: String,
-    aoMudar: (String) -> Unit,
     secreto: Boolean = false,
     modifier: Modifier = Modifier,
+    aoMudar: (String) -> Unit = {},
 ) {
     OutlinedTextField(
         value = valor,
@@ -189,7 +199,7 @@ fun EstadoVazio(mensagem: String, acao: String? = null, aoClicar: () -> Unit = {
         Text(mensagem, color = Papel.tinta, fontSize = 14.sp)
         acao?.let {
             Spacer(modifier = Modifier.height(4.dp))
-            PapelBotao(it, aoClicar)
+            PapelBotao(it, aoClicar = aoClicar)
         }
     }
 }
@@ -199,7 +209,7 @@ fun EstadoErro(mensagem: String, aoTentar: () -> Unit) {
     PapelCartao(modifier = Modifier.fillMaxWidth()) {
         Etiqueta("Não foi possível concluir")
         Text(mensagem, color = Papel.aviso, fontSize = 14.sp)
-        PapelBotao("Tentar novamente", aoTentar)
+        PapelBotao("Tentar novamente", aoClicar = aoTentar)
     }
 }
 
