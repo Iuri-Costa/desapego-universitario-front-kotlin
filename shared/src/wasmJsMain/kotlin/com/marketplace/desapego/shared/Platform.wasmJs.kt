@@ -9,7 +9,7 @@ actual val appVersion: String =
     document.querySelector("meta[name='desapego-app-version']")
         ?.getAttribute("content")
         ?.takeIf { it.isNotBlank() }
-        ?: "1.0.1"
+        ?: "1.1.0"
 
 actual fun apiBaseUrlOverride(): String? {
     val daMeta = document.querySelector("meta[name='desapego-api-url']")
