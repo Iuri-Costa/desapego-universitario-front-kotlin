@@ -13,8 +13,6 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
 
-        // O toolchain Kotlin/Wasm baixa Node, Yarn e Binaryen de repositórios Ivy próprios.
-        // Com repositórios centralizados, eles precisam ser declarados aqui.
         exclusiveContent {
             forRepository {
                 ivy("https://nodejs.org/dist/") {

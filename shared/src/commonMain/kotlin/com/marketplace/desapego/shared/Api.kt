@@ -55,9 +55,9 @@ class Api(
     val refreshResumo: String get() = resumo(refreshToken)
 
     private val formatoJson = Json {
-        ignoreUnknownKeys = true // política v1: campos novos na resposta não quebram o cliente
-        encodeDefaults = false // PATCH omite campos não enviados
-        coerceInputValues = true // valores nulos inesperados caem no default do DTO
+        ignoreUnknownKeys = true
+        encodeDefaults = false
+        coerceInputValues = true
     }
 
     private val client = HttpClient {
@@ -186,7 +186,6 @@ class Api(
         refreshToken = null
     }
 
-    // ---------------------------------------------------------------- infra
 
     suspend fun health(): HealthDto = chamarJson(infra("/healthz"), HttpMethod.Get, autorizado = false)
 
@@ -200,7 +199,6 @@ class Api(
 
     suspend fun openapi(): String = chamarTexto(infra("/v3/api-docs"), HttpMethod.Get, autorizado = false)
 
-    // ---------------------------------------------------------------- auth
 
     suspend fun login(email: String, senha: String): TokenResponseDto {
         val resposta: TokenResponseDto = chamarJson(
@@ -250,7 +248,6 @@ class Api(
         v1("/usuarios/redefinir-senha"), HttpMethod.Post, autorizado = false,
     ) { corpoJson(RedefinirSenhaDto(token.trim(), novaSenha)) }
 
-    // ---------------------------------------------------------------- perfil
 
     suspend fun perfil(): PerfilDto = chamarJson(v1("/usuarios/me"), HttpMethod.Get)
 
@@ -274,7 +271,6 @@ class Api(
         param("size", size)
     }
 
-    // ---------------------------------------------------------------- anúncios
 
     suspend fun criarAnuncio(dto: AnuncioRequestDto): AnuncioDto = chamarJson(
         v1("/anuncios"), HttpMethod.Post,
@@ -343,7 +339,6 @@ class Api(
         v1("/anuncios/${anuncioId.trim()}/imagens/${imagemId.trim()}"), HttpMethod.Delete,
     )
 
-    // ---------------------------------------------------------------- favoritos
 
     suspend fun favoritar(anuncioId: String): FavoritoDto = chamarJson(
         v1("/anuncios/${anuncioId.trim()}/favoritos"), HttpMethod.Post,
@@ -359,7 +354,6 @@ class Api(
             param("size", size)
         }
 
-    // ---------------------------------------------------------------- mensagens
 
     suspend fun enviarMensagem(
         anuncioId: String,
@@ -380,7 +374,6 @@ class Api(
         v1("/mensagens/${id.trim()}/lida"), HttpMethod.Patch,
     )
 
-    // ---------------------------------------------------------------- negociação
 
     suspend fun reservar(anuncioId: String): AnuncioDto = chamarJson(
         v1("/anuncios/${anuncioId.trim()}/reserva"), HttpMethod.Post,
@@ -412,7 +405,6 @@ class Api(
         v1("/usuarios/${usuarioId.trim()}/avaliacoes"), HttpMethod.Get,
     )
 
-    // ---------------------------------------------------------------- denúncias
 
     suspend fun denunciar(anuncioId: String, motivo: String, descricao: String? = null): DenunciaDto = chamarJson(
         v1("/anuncios/${anuncioId.trim()}/denuncias"), HttpMethod.Post,
@@ -428,7 +420,6 @@ class Api(
         v1("/usuarios/me/denuncias/${id.trim()}"), HttpMethod.Get,
     )
 
-    // ---------------------------------------------------------------- notificações
 
     suspend fun notificacoes(page: Int = 0, size: Int = 20): PaginadoDto<NotificacaoDto> =
         chamarJson(v1("/notificacoes"), HttpMethod.Get) {
@@ -451,7 +442,6 @@ class Api(
         v1("/notificacoes/dispositivo"), HttpMethod.Delete,
     ) { corpoJson(DispositivoDto(token.trim())) }
 
-    // ---------------------------------------------------------------- admin
 
     suspend fun moderarAnuncio(id: String, moderado: Boolean): AnuncioDto = chamarJson(
         v1("/admin/anuncios/${id.trim()}/moderacao"), HttpMethod.Patch,
