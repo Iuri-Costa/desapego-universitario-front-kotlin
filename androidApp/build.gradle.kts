@@ -29,7 +29,7 @@ kotlin {
 
 android {
     namespace = "com.marketplace.desapego.app"
-    compileSdk = 36
+    compileSdk = 37
 
     buildFeatures {
         buildConfig = true
