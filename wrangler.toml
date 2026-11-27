@@ -1,0 +1,3 @@
+name = "desapego-universitario-front"
+pages_build_output_dir = "webApp/build/dist/wasmJs/productionExecutable"
+compatibility_date = "2026-11-26"
