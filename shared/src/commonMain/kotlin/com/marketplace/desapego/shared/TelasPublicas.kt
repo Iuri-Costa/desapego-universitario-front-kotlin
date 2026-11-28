@@ -130,7 +130,7 @@ fun TelaLanding(amb: Ambiente) {
                     fontFamily = Tipografia.mono,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    modifier = Modifier.clickable { amb.navegador.ir(Tela.ANUNCIOS) },
+                    modifier = Modifier.clickable { amb.navegador.abrir(Tela.ANUNCIOS) },
                 )
             }
         }
@@ -295,7 +295,7 @@ fun TelaDetalheAnuncio(amb: Ambiente) {
                     fontFamily = Tipografia.mono,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    modifier = Modifier.clickable { amb.navegador.voltar() },
+                    modifier = Modifier.clickable { amb.navegador.voltarOuIr(Tela.ANUNCIOS) },
                 )
                 Marca(tamanho = 26.sp)
             }
@@ -312,7 +312,7 @@ fun TelaDetalheAnuncio(amb: Ambiente) {
                     EstadoVazio(
                         "Não achei esse anúncio. Pode já ter sido removido.",
                         "Ver todos os anúncios",
-                    ) { amb.navegador.ir(Tela.ANUNCIOS) }
+                    ) { amb.navegador.abrir(Tela.ANUNCIOS) }
                 }
             }
         }
@@ -387,7 +387,7 @@ private fun CabecalhoLanding(amb: Ambiente, rolarPara: (Int) -> Unit) {
                 modifier = Modifier.clickable { rolarPara(4) },
             )
             PapelBotao("Ver anúncios", variante = VarianteBotao.ESCURO) {
-                amb.navegador.ir(Tela.ANUNCIOS)
+                amb.navegador.abrir(Tela.ANUNCIOS)
             }
         }
     }
@@ -435,7 +435,7 @@ private fun HeroLanding(amb: Ambiente) {
                 "Ver anúncios",
                 modifier = Modifier.weight(1f),
                 variante = VarianteBotao.ESCURO,
-            ) { amb.navegador.ir(Tela.ANUNCIOS) }
+            ) { amb.navegador.abrir(Tela.ANUNCIOS) }
             PapelBotao(
                 "Anunciar algo",
                 modifier = Modifier.weight(1f),

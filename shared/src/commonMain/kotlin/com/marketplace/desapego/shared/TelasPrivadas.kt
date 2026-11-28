@@ -244,7 +244,7 @@ fun TelaPerfil(amb: Ambiente) {
             AbasPrivadas(aba) { indice ->
                 when (indice) {
                     0 -> aba = 0
-                    1 -> amb.navegador.ir(Tela.RESERVAS)
+                    1 -> amb.navegador.abrir(Tela.RESERVAS)
                     2 -> amb.navegador.ir(Tela.DENUNCIAS)
                 }
             }
@@ -537,7 +537,7 @@ fun TelaConversa(amb: Ambiente) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { NavPrivada(amb, Tela.MENSAGENS) }
-        item { PapelBotao("Voltar para mensagens") { amb.navegador.voltar() } }
+        item { PapelBotao("Voltar para mensagens") { amb.navegador.voltarOuIr(Tela.MENSAGENS) } }
         if (conversa == null) {
             item { EstadoVazio("Selecione uma conversa na lista de mensagens.") }
         } else {
@@ -637,7 +637,7 @@ fun TelaReservas(amb: Ambiente) {
                 color = Papel.destaque,
                 fontFamily = Tipografia.mono,
                 fontSize = 13.sp,
-                modifier = Modifier.clickable { amb.navegador.ir(Tela.PERFIL) },
+                modifier = Modifier.clickable { amb.navegador.voltarOuIr(Tela.PERFIL) },
             )
         }
         item {
@@ -845,15 +845,15 @@ private fun NavPrivada(amb: Ambiente, ativa: Tela) {
             fontFamily = Tipografia.mao,
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp,
-            modifier = Modifier.clickable { amb.navegador.ir(Tela.ANUNCIOS) },
+            modifier = Modifier.clickable { amb.navegador.abrir(Tela.ANUNCIOS) },
         )
-        LinkNavPrivado("Anúncios", ativa == Tela.ANUNCIOS) { amb.navegador.ir(Tela.ANUNCIOS) }
-        LinkNavPrivado("Favoritos", ativa == Tela.FAVORITOS) { amb.navegador.ir(Tela.FAVORITOS) }
-        LinkNavPrivado("Mensagens", ativa == Tela.MENSAGENS, badge = "3") { amb.navegador.ir(Tela.MENSAGENS) }
+        LinkNavPrivado("Anúncios", ativa == Tela.ANUNCIOS) { amb.navegador.abrir(Tela.ANUNCIOS) }
+        LinkNavPrivado("Favoritos", ativa == Tela.FAVORITOS) { amb.navegador.abrir(Tela.FAVORITOS) }
+        LinkNavPrivado("Mensagens", ativa == Tela.MENSAGENS, badge = "3") { amb.navegador.abrir(Tela.MENSAGENS) }
         LinkNavPrivado("Avisos", ativa == Tela.NOTIFICACOES, badge = "2", badgeAmarelo = true) {
-            amb.navegador.ir(Tela.NOTIFICACOES)
+            amb.navegador.abrir(Tela.NOTIFICACOES)
         }
-        LinkNavPrivado("Marina", ativa == Tela.PERFIL) { amb.navegador.ir(Tela.PERFIL) }
+        LinkNavPrivado("Marina", ativa == Tela.PERFIL) { amb.navegador.abrir(Tela.PERFIL) }
     }
 }
 
@@ -1087,7 +1087,7 @@ private fun MiniAnuncioPrivado(anuncio: AnuncioDto, amb: Ambiente, aoAtualizar: 
                         modifier = Modifier.height(34.dp),
                         aoClicar = {
                             amb.aoSelecionarAnuncio(anuncio.id)
-                            amb.navegador.ir(Tela.RESERVAS)
+                            amb.navegador.abrir(Tela.RESERVAS)
                         },
                     )
                     "VENDIDO" -> Text(
@@ -1102,7 +1102,7 @@ private fun MiniAnuncioPrivado(anuncio: AnuncioDto, amb: Ambiente, aoAtualizar: 
                             modifier = Modifier.height(34.dp),
                             aoClicar = {
                                 amb.aoSelecionarAnuncio(anuncio.id)
-                                amb.navegador.ir(Tela.ANUNCIAR)
+                                amb.navegador.abrir(Tela.ANUNCIAR)
                             },
                         )
                         PapelBotao(
@@ -1200,7 +1200,7 @@ private fun CaixaVaziaFavoritos(amb: Ambiente) {
                 fontFamily = Tipografia.mao,
                 fontSize = 22.sp,
             )
-            PapelBotao("Ver anúncios", variante = VarianteBotao.ESCURO) { amb.navegador.ir(Tela.ANUNCIOS) }
+            PapelBotao("Ver anúncios", variante = VarianteBotao.ESCURO) { amb.navegador.abrir(Tela.ANUNCIOS) }
         }
     }
 }

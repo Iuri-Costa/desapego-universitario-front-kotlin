@@ -98,8 +98,7 @@ fun TelaAnunciar(amb: Ambiente) {
     ) {
         item {
             CabecalhoAnuncio {
-                if (amb.navegador.podeVoltar) amb.navegador.voltar()
-                else amb.navegador.reiniciar(Tela.ANUNCIOS)
+                amb.navegador.voltarOuIr(Tela.ANUNCIOS)
             }
         }
 
@@ -261,8 +260,7 @@ fun TelaImagens(amb: Ambiente) {
     ) {
         item {
             CabecalhoAnuncio {
-                if (amb.navegador.podeVoltar) amb.navegador.voltar()
-                else amb.navegador.reiniciar(Tela.ANUNCIOS)
+                amb.navegador.voltarOuIr(Tela.ANUNCIOS)
             }
         }
 
@@ -404,8 +402,7 @@ fun TelaAvaliacoes(amb: Ambiente) {
     ) {
         item {
             CabecalhoAnuncio {
-                if (amb.navegador.podeVoltar) amb.navegador.voltar()
-                else amb.navegador.reiniciar(Tela.PERFIL)
+                amb.navegador.voltarOuIr(Tela.PERFIL)
             }
         }
 

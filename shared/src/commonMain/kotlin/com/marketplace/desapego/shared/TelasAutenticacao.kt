@@ -65,8 +65,7 @@ fun TelaEntrar(amb: Ambiente) {
     ) {
         item {
             CabecalhoAuth {
-                if (amb.navegador.podeVoltar) amb.navegador.voltar()
-                else amb.navegador.reiniciar(Tela.LANDING)
+                amb.navegador.voltarOuIr(Tela.LANDING)
             }
         }
 
@@ -167,8 +166,7 @@ fun TelaCriarConta(amb: Ambiente) {
     ) {
         item {
             CabecalhoAuth {
-                if (amb.navegador.podeVoltar) amb.navegador.voltar()
-                else amb.navegador.reiniciar(Tela.LANDING)
+                amb.navegador.voltarOuIr(Tela.LANDING)
             }
         }
 
@@ -246,7 +244,7 @@ fun TelaVerificarEmail(amb: Ambiente) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { CabecalhoAuth { amb.navegador.ir(Tela.CRIAR_CONTA) } }
+        item { CabecalhoAuth { amb.navegador.voltarOuIr(Tela.CRIAR_CONTA) } }
 
         item {
             CartaoComTapa(480.dp) {
@@ -356,7 +354,7 @@ fun TelaRecuperarSenha(amb: Ambiente) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { CabecalhoAuth { amb.navegador.ir(Tela.ENTRAR) } }
+        item { CabecalhoAuth { amb.navegador.voltarOuIr(Tela.ENTRAR) } }
 
         item {
             CartaoComTapa(460.dp) {
