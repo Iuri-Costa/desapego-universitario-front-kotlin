@@ -31,21 +31,45 @@ class Navegador {
 
     val atual: Tela get() = pilha.last()
     val podeVoltar: Boolean get() = pilha.size > 1
+    val tamanhoPilha: Int get() = pilha.size
 
     fun ir(tela: Tela) {
-        if (tela != atual) pilha.add(tela)
+        if (tela == atual) return
+        pilha.add(tela)
+        while (pilha.size > LIMITE) pilha.removeAt(0)
+    }
+
+    fun abrir(tela: Tela) {
+        val indice = pilha.lastIndexOf(tela)
+        if (indice >= 0) {
+            while (pilha.lastIndex > indice) pilha.removeAt(pilha.lastIndex)
+        } else {
+            ir(tela)
+        }
     }
 
     fun trocar(tela: Tela) {
-        if (podeVoltar) pilha[pilha.lastIndex] = tela else pilha.add(tela)
+        if (podeVoltar) {
+            pilha[pilha.lastIndex] = tela
+        } else {
+            ir(tela)
+        }
     }
 
     fun voltar() {
         if (podeVoltar) pilha.removeAt(pilha.lastIndex)
     }
 
+    fun voltarOuIr(tela: Tela) {
+        if (podeVoltar) voltar() else reiniciar(tela)
+    }
+
     fun reiniciar(tela: Tela = Tela.LANDING) {
         pilha.clear()
         pilha.add(tela)
+    }
+
+    private companion object {
+        const val LIMITE = 12
     }
 }
