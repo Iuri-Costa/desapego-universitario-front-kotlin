@@ -1,5 +1,12 @@
 package com.marketplace.desapego.shared
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
@@ -100,14 +107,17 @@ fun App() {
                     .background(Papel.papelao)
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
-                PapelChip("Início", navegador.atual == Tela.LANDING) { navegador.reiniciar(Tela.LANDING) }
-                PapelChip("Anúncios", navegador.atual == Tela.ANUNCIOS) { navegador.reiniciar(Tela.ANUNCIOS) }
-                PapelChip("Anunciar", navegador.atual == Tela.ANUNCIAR) { navegador.reiniciar(Tela.ANUNCIAR) }
-                PapelChip("Mensagens", navegador.atual == Tela.MENSAGENS) { navegador.reiniciar(Tela.MENSAGENS) }
-                PapelChip("Reservas", navegador.atual == Tela.RESERVAS) { navegador.reiniciar(Tela.RESERVAS) }
-                PapelChip("Perfil", navegador.atual == Tela.PERFIL) { navegador.reiniciar(Tela.PERFIL) }
-                PapelChip("Status", navegador.atual == Tela.STATUS) { navegador.reiniciar(Tela.STATUS) }
-                PapelChip("Console", navegador.atual == Tela.OPERACOES) { navegador.reiniciar(Tela.OPERACOES) }
+                if (navegador.podeVoltar) {
+                    PapelChip("← Voltar", false) { navegador.voltar() }
+                }
+                PapelChip("Início", navegador.atual == Tela.LANDING) { navegador.abrir(Tela.LANDING) }
+                PapelChip("Anúncios", abaAtiva(navegador.atual, Tela.ANUNCIOS)) { navegador.abrir(Tela.ANUNCIOS) }
+                PapelChip("Anunciar", navegador.atual == Tela.ANUNCIAR) { navegador.abrir(Tela.ANUNCIAR) }
+                PapelChip("Mensagens", abaAtiva(navegador.atual, Tela.MENSAGENS)) { navegador.abrir(Tela.MENSAGENS) }
+                PapelChip("Reservas", navegador.atual == Tela.RESERVAS) { navegador.abrir(Tela.RESERVAS) }
+                PapelChip("Perfil", navegador.atual == Tela.PERFIL) { navegador.abrir(Tela.PERFIL) }
+                PapelChip("Status", navegador.atual == Tela.STATUS) { navegador.abrir(Tela.STATUS) }
+                PapelChip("Console", navegador.atual == Tela.OPERACOES) { navegador.abrir(Tela.OPERACOES) }
             }
         },
     ) { preenchimento ->
@@ -116,14 +126,34 @@ fun App() {
                 .fillMaxSize()
                 .padding(preenchimento),
         ) {
-            Conteudo(ambiente)
+            AnimatedContent(
+                targetState = navegador.atual,
+                transitionSpec = {
+                    val avancando = targetState.ordinal >= initialState.ordinal
+                    (fadeIn(animationSpec = tween(220)) + slideInHorizontally(
+                        animationSpec = tween(220),
+                        initialOffsetX = { largura -> if (avancando) largura / 10 else -largura / 10 },
+                    )) togetherWith (fadeOut(animationSpec = tween(150)) + slideOutHorizontally(
+                        animationSpec = tween(150),
+                        targetOffsetX = { largura -> if (avancando) -largura / 12 else largura / 12 },
+                    ))
+                },
+                label = "transicao-tela",
+            ) { tela ->
+                Conteudo(ambiente, tela)
+            }
         }
     }
 }
 
+private fun abaAtiva(tela: Tela, aba: Tela): Boolean = when (aba) {
+    Tela.ANUNCIOS -> tela == Tela.ANUNCIOS || tela == Tela.DETALHE
+    Tela.MENSAGENS -> tela == Tela.MENSAGENS || tela == Tela.CONVERSA
+    else -> tela == aba
+}
+
 @Composable
-private fun Conteudo(amb: Ambiente) {
-    val tela = amb.navegador.atual
+private fun Conteudo(amb: Ambiente, tela: Tela) {
     if (tela !in TELAS_PUBLICAS && !amb.logado) {
         TelaRequerLogin(amb)
         return
@@ -168,7 +198,7 @@ private fun TelaRequerLogin(amb: Ambiente) {
             )
             PapelBotao("Entrar", aoClicar = { amb.navegador.ir(Tela.ENTRAR) })
             PapelBotao("Criar conta", aoClicar = { amb.navegador.ir(Tela.CRIAR_CONTA) }, variante = VarianteBotao.TRANSPARENTE)
-            PapelBotao("Voltar aos anúncios", aoClicar = { amb.navegador.reiniciar(Tela.ANUNCIOS) }, variante = VarianteBotao.ESCURO)
+            PapelBotao("Voltar aos anúncios", aoClicar = { amb.navegador.abrir(Tela.ANUNCIOS) }, variante = VarianteBotao.ESCURO)
         }
     }
 }
