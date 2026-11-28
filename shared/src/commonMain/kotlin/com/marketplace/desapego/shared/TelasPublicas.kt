@@ -212,7 +212,6 @@ fun TelaAnuncios(amb: Ambiente) {
                                     } catch (_: Exception) {
                                     } finally {
                                         amb.aoMudarSessao()
-                                        amb.navegador.reiniciar(Tela.LANDING)
                                     }
                                 }
                             },
@@ -289,14 +288,6 @@ fun TelaDetalheAnuncio(amb: Ambiente) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    "← Voltar",
-                    color = Papel.tinta,
-                    fontFamily = Tipografia.mono,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    modifier = Modifier.clickable { amb.navegador.voltarOuIr(Tela.ANUNCIOS) },
-                )
                 Marca(tamanho = 26.sp)
             }
         }

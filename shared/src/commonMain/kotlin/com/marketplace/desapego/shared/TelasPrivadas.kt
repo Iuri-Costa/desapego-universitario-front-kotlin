@@ -276,7 +276,6 @@ fun TelaPerfil(amb: Ambiente) {
                         } catch (_: Exception) {
                         } finally {
                             amb.aoMudarSessao()
-                            amb.navegador.reiniciar(Tela.LANDING)
                         }
                     }
                 },
@@ -537,7 +536,6 @@ fun TelaConversa(amb: Ambiente) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { NavPrivada(amb, Tela.MENSAGENS) }
-        item { PapelBotao("Voltar para mensagens") { amb.navegador.voltarOuIr(Tela.MENSAGENS) } }
         if (conversa == null) {
             item { EstadoVazio("Selecione uma conversa na lista de mensagens.") }
         } else {
@@ -632,13 +630,6 @@ fun TelaReservas(amb: Ambiente) {
     ) {
         item { NavPrivada(amb, Tela.PERFIL) }
         item {
-            Text(
-                "← Voltar pro perfil",
-                color = Papel.destaque,
-                fontFamily = Tipografia.mono,
-                fontSize = 13.sp,
-                modifier = Modifier.clickable { amb.navegador.voltarOuIr(Tela.PERFIL) },
-            )
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

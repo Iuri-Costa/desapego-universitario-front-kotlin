@@ -97,9 +97,7 @@ fun TelaAnunciar(amb: Ambiente) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            CabecalhoAnuncio {
-                amb.navegador.voltarOuIr(Tela.ANUNCIOS)
-            }
+            CabecalhoAnuncio()
         }
 
         item {
@@ -259,9 +257,7 @@ fun TelaImagens(amb: Ambiente) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            CabecalhoAnuncio {
-                amb.navegador.voltarOuIr(Tela.ANUNCIOS)
-            }
+            CabecalhoAnuncio()
         }
 
         item {
@@ -401,9 +397,7 @@ fun TelaAvaliacoes(amb: Ambiente) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            CabecalhoAnuncio {
-                amb.navegador.voltarOuIr(Tela.PERFIL)
-            }
+            CabecalhoAnuncio()
         }
 
         item {
@@ -474,7 +468,7 @@ fun TelaAvaliacoes(amb: Ambiente) {
 }
 
 @Composable
-private fun CabecalhoAnuncio(voltar: () -> Unit) {
+private fun CabecalhoAnuncio() {
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth().height(6.dp).background(Papel.amarelo))
         Row(
@@ -482,12 +476,6 @@ private fun CabecalhoAnuncio(voltar: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                "← Voltar",
-                color = Papel.tinta,
-                fontSize = 14.sp,
-                modifier = Modifier.clickable(onClick = voltar),
-            )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     "desapego",

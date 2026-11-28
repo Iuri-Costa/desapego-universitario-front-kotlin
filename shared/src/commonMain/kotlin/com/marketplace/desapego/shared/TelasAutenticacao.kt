@@ -64,9 +64,7 @@ fun TelaEntrar(amb: Ambiente) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            CabecalhoAuth {
-                amb.navegador.voltarOuIr(Tela.LANDING)
-            }
+            CabecalhoAuth()
         }
 
         item {
@@ -93,7 +91,6 @@ fun TelaEntrar(amb: Ambiente) {
                                 val resposta = amb.api.login(email, senha)
                                 mensagem = "Sessão iniciada. Tipo de acesso: ${resposta.tipo}."
                                 amb.aoMudarSessao()
-                                amb.navegador.reiniciar(Tela.PERFIL)
                             } catch (_: Exception) {
                                 erro = "E-mail ou senha incorretos."
                             } finally {
@@ -133,8 +130,7 @@ fun TelaEntrar(amb: Ambiente) {
                                     val resposta = amb.api.refresh(refresh)
                                     mensagem = "Acesso renovado. Tipo de acesso: ${resposta.tipo}."
                                     amb.aoMudarSessao()
-                                    amb.navegador.reiniciar(Tela.PERFIL)
-                                } catch (e: Exception) {
+                                    } catch (e: Exception) {
                                     erro = e.message ?: "Não foi possível renovar o acesso."
                                 }
                             }
@@ -165,9 +161,7 @@ fun TelaCriarConta(amb: Ambiente) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            CabecalhoAuth {
-                amb.navegador.voltarOuIr(Tela.LANDING)
-            }
+            CabecalhoAuth()
         }
 
         item {
@@ -244,7 +238,7 @@ fun TelaVerificarEmail(amb: Ambiente) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { CabecalhoAuth { amb.navegador.voltarOuIr(Tela.CRIAR_CONTA) } }
+        item { CabecalhoAuth() }
 
         item {
             CartaoComTapa(480.dp) {
@@ -354,7 +348,7 @@ fun TelaRecuperarSenha(amb: Ambiente) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { CabecalhoAuth { amb.navegador.voltarOuIr(Tela.ENTRAR) } }
+        item { CabecalhoAuth() }
 
         item {
             CartaoComTapa(460.dp) {
@@ -564,7 +558,7 @@ fun TelaEstados(amb: Ambiente) {
 }
 
 @Composable
-private fun CabecalhoAuth(voltar: () -> Unit) {
+private fun CabecalhoAuth() {
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth().height(6.dp).background(Papel.amarelo))
         Row(
@@ -572,12 +566,6 @@ private fun CabecalhoAuth(voltar: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                "← Voltar",
-                color = Papel.tinta,
-                fontSize = 14.sp,
-                modifier = Modifier.clickable(onClick = voltar),
-            )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     "desapego",
