@@ -23,13 +23,60 @@ enum class Tela {
     IMAGENS,
     ESTADOS,
     STATUS,
-    OPERACOES,
+    OPERACOES;
+
+    val titulo: String
+        get() = when (this) {
+            LANDING -> "Início"
+            ANUNCIOS -> "Anúncios"
+            DETALHE -> "Detalhe do anúncio"
+            ENTRAR -> "Entrar"
+            CRIAR_CONTA -> "Criar conta"
+            ANUNCIAR -> "Anunciar algo"
+            VERIFICAR_EMAIL -> "Verificar e-mail"
+            RECUPERAR_SENHA -> "Recuperar senha"
+            PERFIL -> "Perfil"
+            FAVORITOS -> "Favoritos"
+            MENSAGENS -> "Mensagens"
+            CONVERSA -> "Conversa"
+            RESERVAS -> "Reservas"
+            NOTIFICACOES -> "Avisos"
+            DENUNCIAS -> "Denúncias"
+            ADMIN -> "Administração"
+            AVALIACOES -> "Avaliações"
+            IMAGENS -> "Imagens"
+            ESTADOS -> "Estados da interface"
+            STATUS -> "Estado da API"
+            OPERACOES -> "Console"
+        }
+
+    val destinoRaiz: Tela
+        get() = when (this) {
+            DETALHE -> ANUNCIOS
+            CONVERSA -> MENSAGENS
+            ENTRAR, CRIAR_CONTA, VERIFICAR_EMAIL, RECUPERAR_SENHA, ESTADOS -> LANDING
+            ANUNCIAR, AVALIACOES, IMAGENS -> PERFIL
+            FAVORITOS, NOTIFICACOES, DENUNCIAS, ADMIN, STATUS, OPERACOES -> PERFIL
+            else -> this
+        }
+
+    val destinoTopLevel: Boolean
+        get() = this in TOP_LEVEL
+
+    companion object {
+        val TOP_LEVEL = setOf(LANDING, ANUNCIOS, MENSAGENS, RESERVAS, PERFIL)
+        val EXTRAS = listOf(
+            FAVORITOS, NOTIFICACOES, DENUNCIAS, ADMIN, AVALIACOES,
+            IMAGENS, ESTADOS, STATUS, OPERACOES,
+        )
+    }
 }
 
 class Navegador {
     private val pilha = mutableStateListOf(Tela.LANDING)
 
     val atual: Tela get() = pilha.last()
+    val anterior: Tela? get() = pilha.getOrNull(pilha.lastIndex - 1)
     val podeVoltar: Boolean get() = pilha.size > 1
     val tamanhoPilha: Int get() = pilha.size
 
