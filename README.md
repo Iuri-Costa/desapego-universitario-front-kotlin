@@ -26,7 +26,7 @@ Tokens ficam apenas em memória.
 
 | Item | Versão |
 | --- | --- |
-| Cliente (semver) | `1.1.3` — único lugar: `gradle.properties` (`appVersion` / `appVersionCode`) |
+| Cliente (semver) | `1.1.4` — único lugar: `gradle.properties` (`appVersion` / `appVersionCode`) |
 | API consumida | `v1` (prefixo `/api/v1`) |
 | Kotlin | 2.4.21 |
 | Compose Multiplatform | 1.12.2 |
