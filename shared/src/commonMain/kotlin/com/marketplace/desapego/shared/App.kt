@@ -71,8 +71,7 @@ fun App() {
     }
 
     LaunchedEffect(versaoSessao) {
-        logado = api.logado
-        nomeUsuario = if (logado) {
+        val nome = if (api.logado) {
             try {
                 api.perfil().nome
             } catch (_: Exception) {
@@ -81,6 +80,10 @@ fun App() {
         } else {
             ""
         }
+        // A restauração pode ter falhado na renovação do access token: limpa a sessão e volta ao início.
+        if (logado && !api.logado) navegador.reiniciar(Tela.LANDING)
+        logado = api.logado
+        nomeUsuario = nome
     }
 
     val ambiente = Ambiente(

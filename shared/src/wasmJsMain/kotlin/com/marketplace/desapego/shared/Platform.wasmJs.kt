@@ -18,6 +18,55 @@ actual val appVersion: String =
 private fun absoluta(url: String): String =
     if (url.startsWith("/")) "${window.location.origin}$url" else url
 
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun lerTokensStorage(callback: (String?, String?) -> Unit): Unit = js(
+    """
+{
+    var access = null;
+    var refresh = null;
+    try {
+        access = window.localStorage.getItem('desapego.accessToken');
+        refresh = window.localStorage.getItem('desapego.refreshToken');
+    } catch (e) {
+        access = null;
+        refresh = null;
+    }
+    callback(access, refresh);
+}
+""",
+)
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun gravarTokensStorage(access: String?, refresh: String?): Unit = js(
+    """
+{
+    try {
+        if (access === null) window.localStorage.removeItem('desapego.accessToken');
+        else window.localStorage.setItem('desapego.accessToken', access);
+        if (refresh === null) window.localStorage.removeItem('desapego.refreshToken');
+        else window.localStorage.setItem('desapego.refreshToken', refresh);
+    } catch (e) {}
+}
+""",
+)
+
+actual fun carregarTokensSalvos(): TokensSalvos? {
+    var encontrados: TokensSalvos? = null
+    lerTokensStorage { access, refresh ->
+        if (!access.isNullOrBlank() && !refresh.isNullOrBlank()) {
+            encontrados = TokensSalvos(access, refresh)
+        }
+    }
+    return encontrados
+}
+
+actual fun persistirTokensSalvos(accessToken: String?, refreshToken: String?) {
+    gravarTokensStorage(
+        accessToken?.takeIf { it.isNotBlank() },
+        refreshToken?.takeIf { it.isNotBlank() },
+    )
+}
+
 actual fun apiBaseUrlOverride(): String? {
     val daMeta = document.querySelector("meta[name='desapego-api-url']")
         ?.getAttribute("content")

@@ -50,6 +50,13 @@ class Api(
     private var accessToken: String? = null
     private var refreshToken: String? = null
 
+    init {
+        carregarTokensSalvos()?.let { salvos ->
+            accessToken = salvos.accessToken.takeIf { it.isNotBlank() }
+            refreshToken = salvos.refreshToken.takeIf { it.isNotBlank() }
+        }
+    }
+
     val logado: Boolean get() = accessToken != null
     val tokenResumo: String get() = resumo(accessToken)
     val refreshResumo: String get() = resumo(refreshToken)
@@ -179,11 +186,13 @@ class Api(
     private fun salvarTokens(resposta: TokenResponseDto) {
         accessToken = resposta.accessToken.takeIf { it.isNotBlank() }
         refreshToken = resposta.refreshToken.takeIf { it.isNotBlank() }
+        persistirTokensSalvos(accessToken, refreshToken)
     }
 
     private fun logoutLocal() {
         accessToken = null
         refreshToken = null
+        persistirTokensSalvos(null, null)
     }
 
 
