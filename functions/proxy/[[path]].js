@@ -11,6 +11,7 @@ const CABECALHOS_IGNORADOS = new Set([
 
 export async function onRequest({ request, params }) {
   const caminho = Array.isArray(params.path) ? params.path.join("/") : params.path || "";
+  if (caminho === "imagem") return proxyImagem(request);
   const destino = new URL(`/${caminho}`, BACKEND);
   destino.search = new URL(request.url).search;
 
@@ -77,5 +78,58 @@ export async function onRequest({ request, params }) {
     status: resposta.status,
     statusText: resposta.statusText,
     headers: cabecalhosResposta,
+  });
+}
+
+async function proxyImagem(request) {
+  const origem = new URL(request.url);
+  const valor = origem.searchParams.get("url");
+  if (!valor) return new Response("Parâmetro url ausente", { status: 400 });
+
+  let alvo;
+  try {
+    alvo = new URL(valor);
+  } catch {
+    return new Response("URL inválida", { status: 400 });
+  }
+
+  const permitido = alvo.protocol === "https:" &&
+    (alvo.hostname === new URL(BACKEND).hostname || alvo.hostname.endsWith(".r2.dev"));
+  if (!permitido) return new Response("Origem de imagem não permitida", { status: 403 });
+
+  const chaveCache = new Request(alvo.toString(), { method: "GET" });
+  const emCache = await caches.default.match(chaveCache);
+  if (emCache) {
+    return new Response(emCache.body, {
+      status: emCache.status,
+      headers: {
+        "Content-Type": emCache.headers.get("content-type") || "application/octet-stream",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
+
+  const resposta = await fetch(alvo, { redirect: "manual" });
+  if (resposta.ok) {
+    await caches.default.put(
+      chaveCache,
+      new Response(await resposta.clone().arrayBuffer(), {
+        status: resposta.status,
+        headers: {
+          "Content-Type": resposta.headers.get("content-type") || "application/octet-stream",
+          "Cache-Control": "public, max-age=3600",
+        },
+      }),
+    );
+  }
+
+  const cabecalhos = new Headers();
+  const tipo = resposta.headers.get("content-type");
+  if (tipo) cabecalhos.set("Content-Type", tipo);
+  cabecalhos.set("Cache-Control", "public, max-age=3600");
+  return new Response(resposta.body, {
+    status: resposta.status,
+    statusText: resposta.statusText,
+    headers: cabecalhos,
   });
 }

@@ -101,6 +101,35 @@ fun TelaEntrar(amb: Ambiente) {
                     habilitado = !ocupado && email.isNotBlank() && senha.isNotBlank(),
                     variante = VarianteBotao.ACENTO,
                 )
+                if (googleClientId().isNotBlank()) {
+                    PapelBotao(
+                        if (ocupado) "Conectando ao Google..." else "Entrar com Google",
+                        modifier = Modifier.fillMaxWidth(),
+                        aoClicar = {
+                            escopo.launch {
+                                ocupado = true
+                                erro = null
+                                mensagem = null
+                                try {
+                                    val idToken = entrarComGoogle()
+                                    if (idToken == null) {
+                                        erro = "Login com Google cancelado ou indisponível."
+                                    } else {
+                                        val resposta = amb.api.loginGoogle(idToken)
+                                        mensagem = "Sessão iniciada com Google. Tipo de acesso: ${resposta.tipo}."
+                                        amb.aoMudarSessao()
+                                    }
+                                } catch (e: Exception) {
+                                    erro = e.message ?: "Não foi possível entrar com Google."
+                                } finally {
+                                    ocupado = false
+                                }
+                            }
+                        },
+                        habilitado = !ocupado,
+                        variante = VarianteBotao.TRANSPARENTE,
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,

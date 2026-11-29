@@ -226,6 +226,14 @@ class Api(
         return resposta
     }
 
+    suspend fun loginGoogle(idToken: String): TokenResponseDto {
+        val resposta: TokenResponseDto = chamarJson(
+            v1("/auth/google"), HttpMethod.Post, autorizado = false, renovar = false,
+        ) { corpoJson(GoogleLoginRequestDto(idToken)) }
+        salvarTokens(resposta)
+        return resposta
+    }
+
     suspend fun refresh(token: String? = null): TokenResponseDto {
         val atual = token?.takeIf { it.isNotBlank() }
             ?: refreshToken

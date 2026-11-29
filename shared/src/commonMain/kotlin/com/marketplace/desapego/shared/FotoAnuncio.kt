@@ -37,7 +37,7 @@ fun FotoAnuncio(
     espessuraBorda: Dp = 2.dp,
     sobrepor: @Composable BoxScope.() -> Unit = {},
 ) {
-    val endereco = urlImagemApi(url)
+    val endereco = urlImagemApi(url)?.let(::urlImagemProxy)
     Box(
         modifier = modifier
             .clip(forma)
