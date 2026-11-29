@@ -159,7 +159,7 @@ fun TelaAnuncios(amb: Ambiente) {
         erro = null
         try {
             itens = amb.api.buscarAnuncios(
-                FiltroAnuncio(categoria = categoria, size = 20),
+                FiltroAnuncio(categoria = categoria, size = 12),
             ).content
         } catch (e: Exception) {
             erro = e.message ?: "Não foi possível carregar os anúncios."

@@ -138,7 +138,7 @@ fun Modifier.sombra(
 ): Modifier = drawBehind { sombraDuradica(dx, dy, cor, forma) }
 
 fun Modifier.papelRulado(
-    espacamento: Dp = 40.dp,
+    espacamento: Dp = 48.dp,
     margem: Boolean = true,
 ): Modifier = drawBehind {
     val passo = espacamento.toPx()
@@ -172,7 +172,7 @@ fun Modifier.hachuraFoto(): Modifier = drawBehind {
             end = Offset(x + size.height, size.height),
             strokeWidth = 2.dp.toPx(),
         )
-        x += 9.dp.toPx()
+        x += 16.dp.toPx()
     }
 }
 
