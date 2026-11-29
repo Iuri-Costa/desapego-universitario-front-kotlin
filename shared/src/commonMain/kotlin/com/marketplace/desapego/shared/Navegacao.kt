@@ -32,7 +32,7 @@ enum class Tela {
             DETALHE -> "Detalhe do anúncio"
             ENTRAR -> "Entrar"
             CRIAR_CONTA -> "Criar conta"
-            ANUNCIAR -> "Anunciar algo"
+            ANUNCIAR -> "Anunciar item"
             VERIFICAR_EMAIL -> "Verificar e-mail"
             RECUPERAR_SENHA -> "Recuperar senha"
             PERFIL -> "Perfil"
