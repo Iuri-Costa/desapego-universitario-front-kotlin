@@ -76,13 +76,15 @@ DESAPEGO_API_URL=http://10.0.2.2:8080 ./gradlew :androidApp:assembleDebug
 
 ### Web
 
-A meta tag em `webApp/src/wasmJsMain/resources/index.html` define o padrão. Sobrescreva por querystring:
+A meta tag em `webApp/src/wasmJsMain/resources/index.html` define o padrão: `/proxy`, uma Pages Function
+que encaminha as chamadas ao backend sem enviar `Origin`, evitando bloqueio CORS no navegador.
+Sobrescreva por querystring:
 
 ```text
 http://localhost:3000/?api=http%3A%2F%2Flocalhost%3A8080
 ```
 
-Se o front web for hospedado em outro domínio, adicione essa origem em `CORS_ALLOWED_ORIGINS` no backend.
+Chamadas diretas ao backend continuam exigindo a origem em `CORS_ALLOWED_ORIGINS`; o proxy não.
 
 ## Publicação na Cloudflare Pages
 
@@ -109,9 +111,10 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
   --project-name=desapego-universitario-front --branch=main
 ```
 
-Depois do primeiro deploy, adicione `https://desapego-universitario-front.pages.dev` em
-`CORS_ALLOWED_ORIGINS` no backend. O arquivo `_headers` incluído no bundle garante o MIME
-`application/wasm` para os binários.
+O diretório `functions/proxy` na raiz é publicado junto com o bundle e precisa estar presente no
+comando de deploy. O arquivo `_headers` incluído no bundle garante o MIME `application/wasm` para
+os binários. Se alguma tela usar URL direta ao backend, adicione
+`https://desapego-universitario-front.pages.dev` em `CORS_ALLOWED_ORIGINS` no backend.
 
 ## Comandos
 
