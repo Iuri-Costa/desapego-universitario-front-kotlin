@@ -19,6 +19,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
 /** Filtros de `GET /api/v1/anuncios`.Valores em branco são ignorados. */
@@ -49,6 +51,8 @@ class Api(
 
     private var accessToken: String? = null
     private var refreshToken: String? = null
+    private val mutexRenovacao = Mutex()
+    private var versaoToken = 0
 
     init {
         carregarTokensSalvos()?.let { salvos ->
@@ -113,6 +117,24 @@ class Api(
         configurar()
     }
 
+    /**
+     * Renova o par de tokens uma única vez, mesmo se várias requisições receberem 401 ao mesmo tempo.
+     * O refresh é de uso único no backend: reutilizá-lo revogaria toda a família de tokens.
+     */
+    private suspend fun renovarAccessToken(): Boolean {
+        if (refreshToken == null) return false
+        return mutexRenovacao.withLock {
+            if (refreshToken == null) return@withLock false
+            try {
+                refresh()
+                true
+            } catch (_: Exception) {
+                logoutLocal()
+                false
+            }
+        }
+    }
+
     /** Executa a requisição e renova o access token uma vez em caso de 401. */
     private suspend fun executar(
         url: String,
@@ -121,13 +143,10 @@ class Api(
         renovar: Boolean = true,
         configurar: HttpRequestBuilder.() -> Unit = {},
     ): HttpResponse {
+        val versaoInicial = versaoToken
         var resposta = enviar(url, metodo, autorizado, configurar)
         if (renovar && autorizado && resposta.status == HttpStatusCode.Unauthorized && refreshToken != null) {
-            try {
-                refresh()
-            } catch (_: Exception) {
-                logoutLocal()
-            }
+            if (versaoToken == versaoInicial) renovarAccessToken()
             resposta = enviar(url, metodo, autorizado, configurar)
         }
         return resposta
@@ -186,12 +205,14 @@ class Api(
     private fun salvarTokens(resposta: TokenResponseDto) {
         accessToken = resposta.accessToken.takeIf { it.isNotBlank() }
         refreshToken = resposta.refreshToken.takeIf { it.isNotBlank() }
+        versaoToken++
         persistirTokensSalvos(accessToken, refreshToken)
     }
 
     private fun logoutLocal() {
         accessToken = null
         refreshToken = null
+        versaoToken++
         persistirTokensSalvos(null, null)
     }
 
@@ -317,12 +338,12 @@ class Api(
     suspend fun excluirAnuncio(id: String) =
         chamarVazio(v1("/anuncios/${id.trim()}"), HttpMethod.Delete)
 
-    suspend fun enviarImagem(
+    private suspend fun enviarImagemUmaTentativa(
         anuncioId: String,
         nomeArquivo: String,
         conteudo: ByteArray,
-        contentTypeImagem: String = "image/png",
-    ): List<ImagemDto> = client.submitFormWithBinaryData(
+        contentTypeImagem: String,
+    ): HttpResponse = client.submitFormWithBinaryData(
         url = v1("/anuncios/${anuncioId.trim()}/imagens"),
         formData = formData {
             append("imagens", conteudo, Headers.build {
@@ -332,9 +353,22 @@ class Api(
         },
     ) {
         autorizar()
-    }.let { resposta ->
+    }
+
+    suspend fun enviarImagem(
+        anuncioId: String,
+        nomeArquivo: String,
+        conteudo: ByteArray,
+        contentTypeImagem: String = "image/png",
+    ): List<ImagemDto> {
+        val versaoInicial = versaoToken
+        var resposta = enviarImagemUmaTentativa(anuncioId, nomeArquivo, conteudo, contentTypeImagem)
+        if (resposta.status == HttpStatusCode.Unauthorized && refreshToken != null) {
+            if (versaoToken == versaoInicial) renovarAccessToken()
+            resposta = enviarImagemUmaTentativa(anuncioId, nomeArquivo, conteudo, contentTypeImagem)
+        }
         if (!resposta.status.isSuccess()) throw erro(resposta)
-        resposta.body<List<ImagemDto>>()
+        return resposta.body()
     }
 
     suspend fun imagens(anuncioId: String): List<ImagemDto> =

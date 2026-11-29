@@ -91,11 +91,18 @@ private fun abrirSeletor(callback: (JsAny?) -> Unit): Unit = js(
 {
     const entrada = document.createElement('input');
     entrada.type = 'file';
-    entrada.accept = 'image/*';
+    entrada.accept = 'image/jpeg,image/png,image/webp';
     entrada.onchange = () => {
         const arquivo = entrada.files && entrada.files[0] || null;
-        if (arquivo && (!arquivo.type.startsWith('image/') || arquivo.size > 5 * 1024 * 1024)) {
-            window.alert('Escolha uma imagem de até 5 MB.');
+        if (!arquivo) {
+            callback(null);
+            return;
+        }
+        const tipo = arquivo.type || (/\.jpe?g$/i.test(arquivo.name) ? 'image/jpeg'
+            : /\.png$/i.test(arquivo.name) ? 'image/png'
+            : /\.webp$/i.test(arquivo.name) ? 'image/webp' : '');
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(tipo) || arquivo.size > 2 * 1024 * 1024) {
+            window.alert('Escolha uma imagem JPEG, PNG ou WebP de até 2 MB.');
             callback(null);
             return;
         }
@@ -111,9 +118,12 @@ private fun lerArquivo(arquivo: JsAny, callback: (String, String, String) -> Uni
     """
 {
     const leitor = new FileReader();
+    const tipo = arquivo.type || (/\.jpe?g$/i.test(arquivo.name) ? 'image/jpeg'
+        : /\.png$/i.test(arquivo.name) ? 'image/png'
+        : /\.webp$/i.test(arquivo.name) ? 'image/webp' : 'image/png');
     leitor.onload = () => callback(
         arquivo.name,
-        arquivo.type || 'image/png',
+        tipo,
         leitor.result || ''
     );
     leitor.readAsDataURL(arquivo);

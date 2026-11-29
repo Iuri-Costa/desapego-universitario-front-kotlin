@@ -194,19 +194,23 @@ fun TelaAnunciar(amb: Ambiente) {
                                 }
                                 amb.aoSelecionarAnuncio(salvo.id)
                                 val arquivo = fotoArquivo
-                                if (arquivo != null) {
-                                    amb.api.enviarImagem(
-                                        salvo.id,
-                                        arquivo.nome,
-                                        arquivo.conteudo,
-                                        arquivo.tipo,
-                                    )
-                                    aviso = "Anúncio publicado com a foto ${arquivo.nome}."
-                                } else {
+                                if (arquivo == null) {
                                     aviso = "Anúncio registrado com o identificador ${salvo.id}."
+                                } else {
+                                    try {
+                                        amb.api.enviarImagem(
+                                            salvo.id,
+                                            arquivo.nome,
+                                            arquivo.conteudo,
+                                            arquivo.tipo,
+                                        )
+                                        aviso = "Anúncio publicado com a foto ${arquivo.nome}."
+                                    } catch (e: Exception) {
+                                        aviso = "Anúncio publicado, mas a foto não foi enviada: ${e.message ?: "tente novamente"}."
+                                    }
                                 }
-                            } catch (_: Exception) {
-                                erro = "Não foi possível publicar agora. Tente novamente."
+                            } catch (e: Exception) {
+                                erro = e.message ?: "Não foi possível publicar agora. Tente novamente."
                             } finally {
                                 ocupado = false
                             }
