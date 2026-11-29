@@ -119,7 +119,7 @@ fun TelaLanding(amb: Ambiente) {
                     carregando -> Carregando("Carregando anúncios...")
                     erro != null -> EstadoErro("Não foi possível carregar os anúncios.") { tentativa++ }
                     recentes.isEmpty() -> EstadoVazio(
-                        "Nenhum anúncio nessa categoria ainda.",
+                        "Nenhum anúncio disponível nesta categoria.",
                         "Seja o primeiro a anunciar",
                     ) { aoAnunciar(amb) }
                     else -> GradeAnuncios(recentes, amb)
@@ -193,7 +193,7 @@ fun TelaAnuncios(amb: Ambiente) {
                             textDecoration = TextDecoration.Underline,
                             modifier = Modifier.clickable { amb.navegador.ir(Tela.ENTRAR) },
                         )
-                        PapelBotao("Anunciar algo", variante = VarianteBotao.ACENTO) { aoAnunciar(amb) }
+                        PapelBotao("Anunciar item", variante = VarianteBotao.ACENTO) { aoAnunciar(amb) }
                     } else {
                         Text(
                             "Olá, Marina",
@@ -217,7 +217,7 @@ fun TelaAnuncios(amb: Ambiente) {
                             },
                         )
                         Box(modifier = Modifier.height(24.dp).width(2.dp).background(Papel.tinta))
-                        PapelBotao("Anunciar algo", variante = VarianteBotao.ACENTO) { aoAnunciar(amb) }
+                        PapelBotao("Anunciar item", variante = VarianteBotao.ACENTO) { aoAnunciar(amb) }
                     }
                 }
             }
@@ -227,7 +227,7 @@ fun TelaAnuncios(amb: Ambiente) {
             CartaoRulado(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             ) {
-                Etiqueta("Tudo que tá rolando no campus", cor = Papel.verde)
+                Etiqueta("Todas as novidades do campus", cor = Papel.verde)
                 MarcaTexto("Anúncios", "Anúncios", 44.sp)
             }
         }
@@ -242,11 +242,11 @@ fun TelaAnuncios(amb: Ambiente) {
                     carregando -> Carregando("Carregando anúncios...")
                     erro != null -> EstadoErro("Não foi possível carregar os anúncios.") { tentativa++ }
                     itens.isEmpty() && categoria == null -> EstadoVazio(
-                        "Ainda não tem nenhum anúncio publicado.",
+                        "Ainda não há anúncios publicados.",
                         "Seja o primeiro a anunciar",
                     ) { aoAnunciar(amb) }
                     itens.isEmpty() -> EstadoVazio(
-                        "Nenhum anúncio nessa categoria ainda.",
+                        "Nenhum anúncio disponível nesta categoria.",
                         "Seja o primeiro a anunciar",
                     ) { aoAnunciar(amb) }
                     else -> GradeAnuncios(itens, amb)
@@ -301,7 +301,7 @@ fun TelaDetalheAnuncio(amb: Ambiente) {
             item {
                 Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                     EstadoVazio(
-                        "Não achei esse anúncio. Pode já ter sido removido.",
+                        "Anúncio não encontrado. Ele pode ter sido removido.",
                         "Ver todos os anúncios",
                     ) { amb.navegador.abrir(Tela.ANUNCIOS) }
                 }
@@ -407,13 +407,13 @@ private fun HeroLanding(amb: Ambiente) {
     CartaoRulado(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Etiqueta("Feito para quem estuda na Unifor", cor = Papel.verde)
         MarcaTexto(
-            "Aquele trambolho parado no quarto pode virar dinheiro no bolso de outro aluno",
-            "dinheiro no bolso",
+            "Itens parados no quarto podem gerar renda para outros estudantes",
+            "gerar renda",
             52.sp,
         )
         Text(
             "Marketplace simples para comprar, vender e trocar entre universitários. " +
-                "Sem taxa, sem frete, só combinar e entregar em mãos no campus.",
+                "Sem taxas nem frete: combine a entrega e receba em mãos no campus.",
             color = Papel.textoSecundario,
             fontSize = 16.sp,
             lineHeight = 26.sp,
@@ -428,7 +428,7 @@ private fun HeroLanding(amb: Ambiente) {
                 variante = VarianteBotao.ESCURO,
             ) { amb.navegador.abrir(Tela.ANUNCIOS) }
             PapelBotao(
-                "Anunciar algo",
+                "Anunciar item",
                 modifier = Modifier.weight(1f),
                 variante = VarianteBotao.TRANSPARENTE,
             ) { aoAnunciar(amb) }
@@ -589,18 +589,18 @@ private fun FaixaPassos() {
             )
             PassoFaixa(
                 "1",
-                "Tira foto do que não usa mais",
-                "Aquele livro do primeiro semestre, a cadeira gamer, o carregador sobrando.",
+                "Fotografe os itens que você não usa mais",
+                "Livros do primeiro semestre, cadeiras, carregadores e outros itens.",
             )
             PassoFaixa(
                 "2",
-                "Publica em menos de um minuto",
-                "Preço, categoria e uma descrição curta. Sem burocracia, sem taxa.",
+                "Publique em menos de um minuto",
+                "Informe preço, categoria e uma descrição curta. Sem burocracia ou taxas.",
             )
             PassoFaixa(
                 "3",
-                "Combina a entrega no campus",
-                "Fala direto com quem se interessou e resolve pessoalmente, sem intermediário.",
+                "Combine a entrega no campus",
+                "Converse diretamente com os interessados e finalize pessoalmente, sem intermediários.",
             )
         }
     }
@@ -657,14 +657,14 @@ private fun ChamadaAnunciar(amb: Ambiente) {
             .padding(24.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            TituloMao("Tá com trambolho parado aí?", 34.sp)
+            TituloMao("Tem itens parados sem uso?", 34.sp)
             Text(
-                "Publica em menos de um minuto e deixa outro aluno dar um novo uso pra isso.",
+                "Publique em menos de um minuto e permita que outro aluno reutilize o item.",
                 color = Papel.tinta,
                 fontSize = 16.sp,
                 lineHeight = 26.sp,
             )
-            PapelBotao("Quero anunciar", variante = VarianteBotao.ESCURO) { aoAnunciar(amb) }
+            PapelBotao("Começar a anunciar", variante = VarianteBotao.ESCURO) { aoAnunciar(amb) }
         }
     }
 }
@@ -675,7 +675,7 @@ private fun Depoimentos() {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TituloMao("Quem já desapegou", 34.sp)
+        TituloMao("Depoimentos de quem já desapegou", 34.sp)
         Depoimento(
             "\"Vendi três livros de Cálculo que estavam juntando poeira na estante em dois dias.\"",
             "Aluna do 4º semestre",
@@ -793,7 +793,7 @@ private fun ContatoDetalhe(amb: Ambiente, anuncio: AnuncioDto) {
                     .padding(18.dp),
             ) {
                 Text(
-                    "Quem anunciou não deixou contato pra esse item.",
+                    "O anunciante não informou um contato para este item.",
                     color = Papel.tinta,
                     fontSize = 15.sp,
                 )
@@ -816,7 +816,7 @@ private fun BilheteEntrega() {
                 .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             Text(
-                "Combina a entrega no campus, em mãos.",
+                "Combine a entrega pessoalmente no campus.",
                 color = Papel.tinta,
                 fontFamily = Tipografia.mao,
                 fontWeight = FontWeight.Bold,
@@ -853,9 +853,9 @@ private fun Modifier.bordaTracejada(): Modifier = drawBehind {
 private fun textoContato(contato: String?): String {
     val valor = contato?.trim().orEmpty()
     return if (valor.contains("@") || valor.isBlank()) {
-        "Chamar no E-mail"
+        "Enviar e-mail"
     } else {
-        "Chamar no WhatsApp"
+        "Abrir WhatsApp"
     }
 }
 
