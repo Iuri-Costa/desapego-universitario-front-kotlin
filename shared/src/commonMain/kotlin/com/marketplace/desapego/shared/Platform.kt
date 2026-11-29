@@ -2,6 +2,14 @@ package com.marketplace.desapego.shared
 
 expect fun platformName(): String
 
+data class ArquivoFoto(
+    val nome: String,
+    val conteudo: ByteArray,
+    val tipo: String,
+)
+
+expect fun escolherFoto(aoSelecionar: (ArquivoFoto?) -> Unit)
+
 /**
  * Versão semver do cliente, definida em `gradle.properties` (`appVersion`).
  */
