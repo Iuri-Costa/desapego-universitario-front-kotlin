@@ -108,7 +108,7 @@ fun TelaPerfil(amb: Ambiente) {
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Etiqueta("Editar perfil", cor = Papel.acento)
-                        Text("O que aparece pros outros alunos", color = Papel.textoSecundario, fontSize = 13.sp)
+                        Text("Informações visíveis para outros alunos", color = Papel.textoSecundario, fontSize = 13.sp)
                         CampoTexto("Nome", nome, aoMudar = { nome = it })
                         CampoTexto("Contato", contato, aoMudar = { contato = it })
                         CampoTexto(
@@ -318,7 +318,7 @@ fun TelaFavoritos(amb: Ambiente) {
         item(span = { GridItemSpan(maxLineSpan) }) { NavPrivada(amb, Tela.FAVORITOS) }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Etiqueta("Os que você marcou pra ver depois")
+                Etiqueta("Itens marcados para visualizar depois")
                 MarcaTexto("Favoritos", "Favoritos", 44.sp)
             }
         }
@@ -1152,7 +1152,7 @@ private fun CartaoFavoritoPrivado(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(44.dp)
-                    .semantics { contentDescription = "Tirar dos favoritos" },
+                    .semantics { contentDescription = "Remover dos favoritos" },
                 variante = VarianteBotao.ERRO,
                 aoClicar = {
                     escopo.launch {
@@ -1387,7 +1387,7 @@ private fun ComposerMensagemPrivado(
                 .padding(12.dp),
         ) {
             if (texto.isBlank()) {
-                Text("Escreve uma mensagem", color = Papel.placeholder, fontSize = 14.sp)
+                Text("Escreva uma mensagem", color = Papel.placeholder, fontSize = 14.sp)
             }
             BasicTextField(
                 value = texto,
