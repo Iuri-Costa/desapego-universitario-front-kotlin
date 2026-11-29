@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrando com Google</title>
+    <link type="text/css" rel="stylesheet" href="styles.css">
+</head>
+<body>
+<p>Concluindo o login com Google...</p>
+<script type="application/javascript">
+    (function () {
+        var parametros = {};
+        window.location.hash.substring(1).split('&').forEach(function (parte) {
+            var posicao = parte.indexOf('=');
+            if (posicao <= 0) return;
+            var chave = decodeURIComponent(parte.substring(0, posicao));
+            var valor = parte.substring(posicao + 1).replace(/\+/g, ' ');
+            parametros[chave] = decodeURIComponent(valor);
+        });
+        var mensagem = {
+            tipo: 'desapego-google',
+            idToken: parametros.id_token || null,
+            state: parametros.state || null,
+            erro: parametros.error || null
+        };
+        if (window.opener && window.opener.postMessage) {
+            window.opener.postMessage(mensagem, window.location.origin);
+            window.close();
+        } else {
+            document.body.textContent = 'Você já pode fechar esta janela.';
+        }
+    })();
+</script>
+</body>
+</html>
