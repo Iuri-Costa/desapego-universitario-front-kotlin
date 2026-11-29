@@ -23,7 +23,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
-/** Filtros de `GET /api/v1/anuncios`.Valores em branco são ignorados. */
 data class FiltroAnuncio(
     val q: String? = null,
     val categoria: String? = null,
@@ -38,10 +37,6 @@ data class FiltroAnuncio(
     val sort: String = "criadoEm,desc",
 )
 
-/**
- * Cliente Ktor da API v1. Toda chamada de negócio usa o prefixo [ApiConfig.API_PREFIX];
- * rotas de infraestrutura (health, actuator e OpenAPI) não são versionadas.
- */
 class Api(
     baseUrl: String? = null,
 ) {
@@ -117,10 +112,6 @@ class Api(
         configurar()
     }
 
-    /**
-     * Renova o par de tokens uma única vez, mesmo se várias requisições receberem 401 ao mesmo tempo.
-     * O refresh é de uso único no backend: reutilizá-lo revogaria toda a família de tokens.
-     */
     private suspend fun renovarAccessToken(): Boolean {
         if (refreshToken == null) return false
         return mutexRenovacao.withLock {
@@ -135,7 +126,6 @@ class Api(
         }
     }
 
-    /** Executa a requisição e renova o access token uma vez em caso de 401. */
     private suspend fun executar(
         url: String,
         metodo: HttpMethod,
@@ -221,10 +211,8 @@ class Api(
 
     suspend fun actuatorHealth(): String = chamarTexto(infra("/actuator/health"), HttpMethod.Get, autorizado = false)
 
-    /** Exige Bearer. */
     suspend fun actuatorInfo(): String = chamarTexto(infra("/actuator/info"), HttpMethod.Get)
 
-    /** Exige Bearer de ADMIN. */
     suspend fun actuatorMetrics(): String = chamarTexto(infra("/actuator/metrics"), HttpMethod.Get)
 
     suspend fun openapi(): String = chamarTexto(infra("/v3/api-docs"), HttpMethod.Get, autorizado = false)
@@ -238,7 +226,6 @@ class Api(
         return resposta
     }
 
-    /** Rotação de uso único. Com [token] explícito, renova mesmo sem refresh em memória. */
     suspend fun refresh(token: String? = null): TokenResponseDto {
         val atual = token?.takeIf { it.isNotBlank() }
             ?: refreshToken

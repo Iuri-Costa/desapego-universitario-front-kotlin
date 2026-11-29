@@ -2,14 +2,12 @@ package com.marketplace.desapego.shared
 
 import kotlinx.serialization.Serializable
 
-/** Contrato da API: versionamento na URL, conforme docs/VERSIONAMENTO.md do backend. */
 object ApiConfig {
     const val DEFAULT_BASE_URL = "https://desapego-universitario-be.onrender.com"
     const val API_VERSION = "v1"
     const val API_PREFIX = "/api/$API_VERSION"
 }
 
-/** Valores canônicos dos enums. Enviados em maiúsculas; recebidos como String para tolerar valores novos. */
 object EnumsApi {
     val CATEGORIAS = listOf("LIVROS", "ELETRONICOS", "ENGENHARIA", "COMPUTACAO", "MOVEIS", "VESTUARIO", "PAPELARIA", "OUTROS")
     val TIPOS = listOf("VENDA", "DOACAO")

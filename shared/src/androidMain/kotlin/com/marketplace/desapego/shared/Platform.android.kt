@@ -13,7 +13,6 @@ private const val CHAVE_RENOVACAO = "refreshToken"
 
 private lateinit var contextoAplicativo: Context
 
-/** Chamado pela Activity antes de montar a UI para habilitar a persistência da sessão. */
 fun iniciarArmazenamentoTokens(contexto: Context) {
     contextoAplicativo = contexto.applicationContext
 }
