@@ -428,7 +428,7 @@ fun TelaRecuperarSenha(amb: Ambiente) {
                         CaixaChecklist()
                         erro?.let { CaixaErroAuth(it) }
                         PapelBotao(
-                            if (ocupado) "Salvando..." else "Salvar senha nova",
+                            if (ocupado) "Salvando..." else "Salvar nova senha",
                             modifier = Modifier.fillMaxWidth(),
                             aoClicar = {
                                 escopo.launch {
@@ -438,7 +438,7 @@ fun TelaRecuperarSenha(amb: Ambiente) {
                                         amb.api.redefinirSenha(token, novaSenha)
                                         amb.navegador.ir(Tela.ENTRAR)
                                     } catch (e: Exception) {
-                                        erro = e.message ?: "Não foi possível salvar a senha nova."
+                                        erro = e.message ?: "Não foi possível salvar a nova senha."
                                     } finally {
                                         ocupado = false
                                     }
