@@ -137,10 +137,10 @@ Validações:
 
 ```bash
 ./gradlew build
-./gradlew :desktopApp:classes
+./gradlew :androidApp:compileDebugKotlin
+./gradlew :desktopApp:compileKotlin
 ./gradlew :webApp:compileKotlinWasmJs
 ./gradlew :webApp:wasmJsBrowserDevelopmentExecutableDistribution
-./gradlew :desktopApp:packageUberJarForCurrentOS
 ```
 
 ## Observações
