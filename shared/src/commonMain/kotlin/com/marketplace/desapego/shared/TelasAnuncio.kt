@@ -104,8 +104,8 @@ fun TelaAnunciar(amb: Ambiente) {
         item {
             PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
                 Etiqueta("Publicar novo item")
-                MarcaTexto("Anunciar algo", "Anunciar algo", 38.sp)
-                Text("Vai como Marina", color = Papel.textoSecundario, fontSize = 15.sp)
+                MarcaTexto("Anunciar item", "Anunciar item", 38.sp)
+                Text("Publicação em nome de Marina", color = Papel.textoSecundario, fontSize = 15.sp)
 
                 CampoTexto("Título", titulo, placeholder = "Cálculo 1, Stewart") { titulo = it }
                 CampoDescricao(descricao) { descricao = it }
@@ -132,15 +132,15 @@ fun TelaAnunciar(amb: Ambiente) {
                     fontFamily = Tipografia.mono,
                     fontSize = 13.sp,
                 )
-                CampoTexto("Link de uma foto (opcional)", foto, placeholder = "https://...") { foto = it }
+                CampoTexto("URL da foto (opcional)", foto, placeholder = "https://...") { foto = it }
                 PapelBotao(
-                    fotoArquivo?.nome?.let { "Foto escolhida: $it" } ?: "Escolher foto do PC",
+                    fotoArquivo?.nome?.let { "Foto selecionada: $it" } ?: "Selecionar foto do computador",
                     modifier = Modifier.fillMaxWidth(),
                     aoClicar = {
                         escolherFoto { arquivo ->
                             if (arquivo != null) {
                                 fotoArquivo = arquivo
-                                aviso = "Foto ${arquivo.nome} pronta para envio."
+                                aviso = "A foto ${arquivo.nome} está pronta para envio."
                             }
                         }
                     },
@@ -149,7 +149,7 @@ fun TelaAnunciar(amb: Ambiente) {
                 CampoTexto(
                     "Contato (WhatsApp ou e-mail)",
                     contato,
-                    placeholder = "(85) 99999-9999 ou seuemail@unifor.br",
+                    placeholder = "(85) 99999-9999 ou nome.sobrenome@unifor.br",
                 ) { contato = it }
 
                 Etiqueta("Detalhes da publicação")
@@ -206,7 +206,7 @@ fun TelaAnunciar(amb: Ambiente) {
                                     aviso = "Anúncio registrado com o identificador ${salvo.id}."
                                 }
                             } catch (_: Exception) {
-                                erro = "Não deu pra publicar agora. Tenta de novo."
+                                erro = "Não foi possível publicar agora. Tente novamente."
                             } finally {
                                 ocupado = false
                             }
@@ -365,13 +365,13 @@ fun TelaImagens(amb: Ambiente) {
                     fontSize = 13.sp,
                 )
                 PapelBotao(
-                    arquivo?.nome?.let { "Foto escolhida: $it" } ?: "Escolher foto do PC",
+                    arquivo?.nome?.let { "Foto selecionada: $it" } ?: "Selecionar foto do computador",
                     modifier = Modifier.fillMaxWidth(),
                     aoClicar = {
                         escolherFoto { escolhida ->
                             if (escolhida != null) {
                                 arquivo = escolhida
-                                aviso = "Foto ${escolhida.nome} pronta para envio."
+                                aviso = "A foto ${escolhida.nome} está pronta para envio."
                             }
                         }
                     },
@@ -393,7 +393,11 @@ fun TelaImagens(amb: Ambiente) {
                                         escolhida.conteudo,
                                         escolhida.tipo,
                                     )
-                                    aviso = "${enviadas.size} imagem(ns) enviada(s) com sucesso."
+                                    aviso = if (enviadas.size == 1) {
+                                        "1 imagem registrada com sucesso."
+                                    } else {
+                                        "${enviadas.size} imagens registradas com sucesso."
+                                    }
                                     atualizar++
                                     arquivo = null
                                 } catch (e: Exception) {
@@ -455,7 +459,7 @@ fun TelaAvaliacoes(amb: Ambiente) {
                     fontSize = 14.sp,
                 )
                 CampoTexto("Nota de 1 a 5", nota, placeholder = "5") { nota = it }
-                CampoTexto("Comentário", comentario, placeholder = "Como foi a negociação?") { comentario = it }
+                CampoTexto("Comentário", comentario, placeholder = "Descreva sua experiência com a negociação") { comentario = it }
                 PapelBotao(
                     "Enviar avaliação",
                     modifier = Modifier.fillMaxWidth(),
@@ -550,7 +554,7 @@ private fun CampoDescricao(valor: String, aoMudar: (String) -> Unit) {
             onValueChange = aoMudar,
             placeholder = {
                 Text(
-                    "Estado de conservação, edição, detalhes que ajudam quem for comprar",
+                    "Estado de conservação, edição e outros detalhes relevantes para compradores",
                     color = Papel.placeholder,
                 )
             },
