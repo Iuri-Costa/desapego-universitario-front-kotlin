@@ -165,6 +165,24 @@ actual fun apiBaseUrlOverride(): String? {
     return daQuery ?: daMeta
 }
 
+private fun codificarUrl(url: String): String = buildString {
+    for (caractere in url) {
+        when (caractere) {
+            in 'A'..'Z', in 'a'..'z', in '0'..'9', '-', '_', '.', '~' -> append(caractere)
+            else -> for (byte in caractere.toString().encodeToByteArray()) {
+                append('%')
+                append(byte.toInt().and(0xff).toString(16).uppercase().padStart(2, '0'))
+            }
+        }
+    }
+}
+
+actual fun urlImagemProxy(url: String): String {
+    if (url.startsWith("data:", true)) return url
+    if (url.startsWith("${window.location.origin}/")) return url
+    return "${window.location.origin}/proxy/imagem?url=${codificarUrl(url)}"
+}
+
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun abrirSeletor(callback: (JsAny?) -> Unit): Unit = js(
     """

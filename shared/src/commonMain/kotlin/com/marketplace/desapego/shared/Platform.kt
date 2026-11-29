@@ -22,6 +22,8 @@ expect val appVersion: String
 
 expect fun apiBaseUrlOverride(): String?
 
+expect fun urlImagemProxy(url: String): String
+
 /** Client ID OAuth configurado na plataforma; vazio desabilita o botão de login com Google. */
 expect fun googleClientId(): String
 

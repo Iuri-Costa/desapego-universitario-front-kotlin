@@ -90,6 +90,8 @@ actual val appVersion: String = BuildConfig.APP_VERSION
 
 actual fun apiBaseUrlOverride(): String? = BuildConfig.API_BASE_URL.takeIf { it.isNotBlank() }
 
+actual fun urlImagemProxy(url: String): String = url
+
 actual fun googleClientId(): String = BuildConfig.GOOGLE_CLIENT_ID
 
 private var pendenteGoogle: ((String?) -> Unit)? = null

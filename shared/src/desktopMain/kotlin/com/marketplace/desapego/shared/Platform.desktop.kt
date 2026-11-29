@@ -61,6 +61,8 @@ actual fun apiBaseUrlOverride(): String? =
     (System.getenv("DESAPEGO_API_URL") ?: System.getProperty("desapego.api.url"))
         ?.takeIf { it.isNotBlank() }
 
+actual fun urlImagemProxy(url: String): String = url
+
 actual fun googleClientId(): String =
     (System.getenv("GOOGLE_CLIENT_ID") ?: System.getProperty("desapego.google.client.id") ?: "")
         .takeIf { it.isNotBlank() } ?: ""
