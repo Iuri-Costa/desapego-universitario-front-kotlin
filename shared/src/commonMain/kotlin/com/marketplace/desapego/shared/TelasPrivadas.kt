@@ -1551,7 +1551,7 @@ private fun conversasExemplo(): List<ConversaDto> = listOf(
         vendedorId = "marina",
         outroUsuarioId = "rafael",
         outroUsuarioNome = "Rafael Souza",
-        ultimaMensagem = "Valeu, fechado!",
+        ultimaMensagem = "Negociação concluída. Obrigado!",
         ultimaMensagemEm = "ontem",
         mensagensNaoLidas = 0,
     ),
