@@ -221,9 +221,9 @@ private fun TelaRequerLogin(amb: Ambiente) {
     ) {
         PapelCartao {
             Etiqueta("Acesso protegido")
-            TituloMao("Entre para continuar", 38.sp)
+            TituloMao("Acesse para continuar", 38.sp)
             Text(
-                "Essa área reúne seus anúncios, mensagens e reservas.",
+                "Esta área reúne seus anúncios, mensagens e reservas.",
                 color = Papel.textoSecundario,
                 fontSize = 15.sp,
             )
