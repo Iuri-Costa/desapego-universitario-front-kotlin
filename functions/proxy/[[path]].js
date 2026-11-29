@@ -29,8 +29,10 @@ export async function onRequest({ request, params }) {
     if (emCache) {
       return new Response(emCache.body, {
         status: emCache.status,
-        statusText: emCache.statusText,
-        headers: emCache.headers,
+        headers: {
+          "Content-Type": emCache.headers.get("content-type") || "application/json",
+          "Cache-Control": "public, max-age=30",
+        },
       });
     }
   }
@@ -44,12 +46,16 @@ export async function onRequest({ request, params }) {
   });
 
   if (cacheavel && resposta.ok) {
-    const copia = resposta.clone();
-    const cabecalhosCache = new Headers(copia.headers);
-    cabecalhosCache.set("Cache-Control", "public, max-age=30");
+    const corpoTexto = await resposta.clone().text();
     await caches.default.put(
       chaveCache,
-      new Response(copia.body, { status: copia.status, headers: cabecalhosCache }),
+      new Response(corpoTexto, {
+        status: resposta.status,
+        headers: {
+          "Content-Type": resposta.headers.get("content-type") || "application/json",
+          "Cache-Control": "public, max-age=30",
+        },
+      }),
     );
   }
 
