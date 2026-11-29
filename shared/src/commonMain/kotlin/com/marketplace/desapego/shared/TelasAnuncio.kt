@@ -44,6 +44,7 @@ fun TelaAnunciar(amb: Ambiente) {
     var categoria by remember { mutableStateOf(EnumsApi.CATEGORIAS.first()) }
     var descricao by remember { mutableStateOf("") }
     var foto by remember { mutableStateOf("") }
+    var fotoArquivo by remember { mutableStateOf<ArquivoFoto?>(null) }
     var contato by remember { mutableStateOf("") }
     var tipo by remember { mutableStateOf(EnumsApi.TIPOS.first()) }
     var condicao by remember { mutableStateOf(EnumsApi.CONDICOES.first()) }
@@ -132,6 +133,19 @@ fun TelaAnunciar(amb: Ambiente) {
                     fontSize = 13.sp,
                 )
                 CampoTexto("Link de uma foto (opcional)", foto, placeholder = "https://...") { foto = it }
+                PapelBotao(
+                    fotoArquivo?.nome?.let { "Foto escolhida: $it" } ?: "Escolher foto do PC",
+                    modifier = Modifier.fillMaxWidth(),
+                    aoClicar = {
+                        escolherFoto { arquivo ->
+                            if (arquivo != null) {
+                                fotoArquivo = arquivo
+                                aviso = "Foto ${arquivo.nome} pronta para envio."
+                            }
+                        }
+                    },
+                    variante = VarianteBotao.TRANSPARENTE,
+                )
                 CampoTexto(
                     "Contato (WhatsApp ou e-mail)",
                     contato,
@@ -179,7 +193,18 @@ fun TelaAnunciar(amb: Ambiente) {
                                     amb.api.atualizarAnuncio(id, dto())
                                 }
                                 amb.aoSelecionarAnuncio(salvo.id)
-                                aviso = "Anúncio registrado com o identificador ${salvo.id}."
+                                val arquivo = fotoArquivo
+                                if (arquivo != null) {
+                                    amb.api.enviarImagem(
+                                        salvo.id,
+                                        arquivo.nome,
+                                        arquivo.conteudo,
+                                        arquivo.tipo,
+                                    )
+                                    aviso = "Anúncio publicado com a foto ${arquivo.nome}."
+                                } else {
+                                    aviso = "Anúncio registrado com o identificador ${salvo.id}."
+                                }
                             } catch (_: Exception) {
                                 erro = "Não deu pra publicar agora. Tenta de novo."
                             } finally {
@@ -231,7 +256,7 @@ fun TelaAnunciar(amb: Ambiente) {
 fun TelaImagens(amb: Ambiente) {
     val id = amb.anuncioId
     var imagens by remember { mutableStateOf<List<ImagemDto>>(emptyList()) }
-    var nomeArquivo by remember { mutableStateOf("capa.png") }
+    var arquivo by remember { mutableStateOf<ArquivoFoto?>(null) }
     var carregando by remember { mutableStateOf(true) }
     var erro by remember { mutableStateOf<String?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
@@ -335,29 +360,49 @@ fun TelaImagens(amb: Ambiente) {
             PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
                 Etiqueta("Enviar imagem")
                 Text(
-                    "O cliente envia uma imagem PNG de referência já incluída no aplicativo. " +
-                        "Use esta ação para validar o fluxo de envio do anúncio selecionado.",
+                    "Escolha uma foto do seu computador para anexar ao anúncio selecionado.",
                     color = Papel.textoSecundario,
                     fontSize = 13.sp,
                 )
-                CampoTexto("Nome do arquivo", nomeArquivo) { nomeArquivo = it }
                 PapelBotao(
-                    "Enviar",
+                    arquivo?.nome?.let { "Foto escolhida: $it" } ?: "Escolher foto do PC",
                     modifier = Modifier.fillMaxWidth(),
                     aoClicar = {
-                        escopo.launch {
-                            erro = null
-                            aviso = null
-                            try {
-                                val enviadas = amb.api.enviarImagem(id, nomeArquivo, PNG_TESTE)
-                                aviso = "${enviadas.size} imagem(ns) enviada(s) com sucesso."
-                                atualizar++
-                            } catch (e: Exception) {
-                                erro = e.message ?: "Não foi possível enviar a imagem."
+                        escolherFoto { escolhida ->
+                            if (escolhida != null) {
+                                arquivo = escolhida
+                                aviso = "Foto ${escolhida.nome} pronta para envio."
                             }
                         }
                     },
-                    habilitado = id.isNotBlank() && nomeArquivo.isNotBlank(),
+                    variante = VarianteBotao.TRANSPARENTE,
+                )
+                PapelBotao(
+                    "Enviar foto",
+                    modifier = Modifier.fillMaxWidth(),
+                    aoClicar = {
+                        val escolhida = arquivo
+                        if (escolhida != null) {
+                            escopo.launch {
+                                erro = null
+                                aviso = null
+                                try {
+                                    val enviadas = amb.api.enviarImagem(
+                                        id,
+                                        escolhida.nome,
+                                        escolhida.conteudo,
+                                        escolhida.tipo,
+                                    )
+                                    aviso = "${enviadas.size} imagem(ns) enviada(s) com sucesso."
+                                    atualizar++
+                                    arquivo = null
+                                } catch (e: Exception) {
+                                    erro = e.message ?: "Não foi possível enviar a imagem."
+                                }
+                            }
+                        }
+                    },
+                    habilitado = id.isNotBlank() && arquivo != null,
                     variante = VarianteBotao.ACENTO,
                 )
                 aviso?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
