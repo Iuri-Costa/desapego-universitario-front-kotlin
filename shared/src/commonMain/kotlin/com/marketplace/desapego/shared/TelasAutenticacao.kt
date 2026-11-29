@@ -69,14 +69,14 @@ fun TelaEntrar(amb: Ambiente) {
 
         item {
             CartaoComTapa(460.dp) {
-                Etiqueta("Já tem conta")
+                Etiqueta("Já possui conta?")
                 MarcaTexto("Entrar", "Entrar", 38.sp)
                 Text(
-                    "Pra anunciar algo e combinar com quem se interessar",
+                    "Para anunciar itens e negociar com interessados",
                     color = Papel.textoSecundario,
                     fontSize = 14.sp,
                 )
-                CampoTexto("E-mail", email, placeholder = "seuemail@unifor.br") { email = it }
+                CampoTexto("E-mail", email, placeholder = "nome.sobrenome@unifor.br") { email = it }
                 CampoTexto("Senha", senha, secreto = true, placeholder = "••••••••") { senha = it }
                 erro?.let { CaixaErroAuth(it) }
                 PapelBotao(
@@ -106,9 +106,9 @@ fun TelaEntrar(amb: Ambiente) {
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Ainda não tem conta?", color = Papel.textoSecundario, fontSize = 13.sp)
+                    Text("Ainda não possui conta?", color = Papel.textoSecundario, fontSize = 13.sp)
                     Spacer(modifier = Modifier.height(0.dp).padding(start = 6.dp))
-                    LinkAuth("Cadastra aqui") { amb.navegador.ir(Tela.CRIAR_CONTA) }
+                    LinkAuth("Cadastre-se aqui") { amb.navegador.ir(Tela.CRIAR_CONTA) }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -166,15 +166,15 @@ fun TelaCriarConta(amb: Ambiente) {
 
         item {
             CartaoComTapa(460.dp, Papel.branco) {
-                Etiqueta("Primeira vez aqui")
+                Etiqueta("Primeiro acesso")
                 MarcaTexto("Criar conta", "Criar conta", 38.sp)
                 Text(
-                    "Só precisa disso pra começar a anunciar",
+                    "Essas informações são necessárias para começar a anunciar",
                     color = Papel.textoSecundario,
                     fontSize = 14.sp,
                 )
                 CampoTexto("Nome", nome, placeholder = "Seu nome") { nome = it }
-                CampoTexto("E-mail", email, placeholder = "seuemail@unifor.br") { email = it }
+                CampoTexto("E-mail", email, placeholder = "nome.sobrenome@unifor.br") { email = it }
                 CampoTexto("Senha", senha, secreto = true, placeholder = "••••••••") { senha = it }
                 erro?.let { CaixaErroAuth(it) }
                 PapelBotao(
@@ -188,7 +188,7 @@ fun TelaCriarConta(amb: Ambiente) {
                                 amb.api.cadastro(nome, email, senha)
                                 amb.navegador.ir(Tela.VERIFICAR_EMAIL)
                             } catch (_: Exception) {
-                                erro = "Esse e-mail já está cadastrado."
+                                erro = "Este e-mail já está cadastrado."
                             } finally {
                                 ocupado = false
                             }
@@ -202,9 +202,9 @@ fun TelaCriarConta(amb: Ambiente) {
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Já tem conta?", color = Papel.textoSecundario, fontSize = 13.sp)
+                    Text("Já possui conta?", color = Papel.textoSecundario, fontSize = 13.sp)
                     Spacer(modifier = Modifier.height(0.dp).padding(start = 6.dp))
-                    LinkAuth("Entra aqui") { amb.navegador.ir(Tela.ENTRAR) }
+                    LinkAuth("Acesse aqui") { amb.navegador.ir(Tela.ENTRAR) }
                 }
             }
         }
@@ -225,7 +225,7 @@ fun TelaVerificarEmail(amb: Ambiente) {
             try {
                 amb.api.reenviarVerificacao(email)
                 etapa = EtapaVerificacao.AGUARDANDO
-                mensagem = "Link reenviado. Confira tua caixa de entrada."
+                mensagem = "Link reenviado. Verifique sua caixa de entrada."
             } catch (e: Exception) {
                 mensagem = e.message ?: "Não foi possível reenviar o e-mail."
             }
@@ -249,17 +249,17 @@ fun TelaVerificarEmail(amb: Ambiente) {
                 ) {
                     when (etapa) {
                         EtapaVerificacao.AGUARDANDO -> {
-                            Etiqueta("Quase lá")
-                            TituloMao("Confirma teu e-mail", 38.sp)
+                            Etiqueta("Verificação de e-mail")
+                            TituloMao("Confirme seu e-mail", 38.sp)
                             Text(
-                                "Mandamos um link pra",
+                                "Enviamos um link para",
                                 color = Papel.textoSecundario,
                                 fontSize = 15.sp,
                                 textAlign = TextAlign.Center,
                             )
-                            CaixaTracejada(email.ifBlank { "seuemail@unifor.br" })
+                            CaixaTracejada(email.ifBlank { "nome.sobrenome@unifor.br" })
                             Text(
-                                "Abre o e-mail e clica no link pra liberar a conta.",
+                                "Acesse seu e-mail e clique no link para ativar a conta.",
                                 color = Papel.textoSecundario,
                                 fontSize = 14.sp,
                                 textAlign = TextAlign.Center,
@@ -272,7 +272,7 @@ fun TelaVerificarEmail(amb: Ambiente) {
                                 variante = VarianteBotao.ACENTO,
                             )
                             PapelBotao(
-                                "Já confirmei, entrar",
+                                "E-mail confirmado. Entrar",
                                 modifier = Modifier.fillMaxWidth(),
                                 aoClicar = {
                                     escopo.launch {
@@ -290,10 +290,10 @@ fun TelaVerificarEmail(amb: Ambiente) {
                         }
 
                         EtapaVerificacao.VERIFICADO -> {
-                            Etiqueta("Deu certo")
+                            Etiqueta("Confirmação concluída")
                             TituloMao("E-mail confirmado", 38.sp)
                             Text(
-                                "Agora é só entrar e começar a anunciar.",
+                                "Acesse sua conta para começar a anunciar.",
                                 color = Papel.textoSecundario,
                                 fontSize = 15.sp,
                                 textAlign = TextAlign.Center,
@@ -308,9 +308,9 @@ fun TelaVerificarEmail(amb: Ambiente) {
 
                         EtapaVerificacao.EXPIRADO -> {
                             Etiqueta("Link inválido", cor = Papel.erro)
-                            TituloMao("Esse link não vale mais", 38.sp)
+                            TituloMao("Este link não é mais válido", 38.sp)
                             Text(
-                                "Ele pode ter expirado ou já ter sido usado. Pede outro e confirma de novo.",
+                                "Ele pode ter expirado ou já ter sido utilizado. Solicite um novo link e conclua a confirmação.",
                                 color = Papel.textoSecundario,
                                 fontSize = 15.sp,
                                 textAlign = TextAlign.Center,
@@ -354,14 +354,14 @@ fun TelaRecuperarSenha(amb: Ambiente) {
             CartaoComTapa(460.dp) {
                 when (etapa) {
                     EtapaRecuperacao.PEDIR -> {
-                        Etiqueta("Esqueceu a senha")
+                        Etiqueta("Recuperação de senha")
                         MarcaTexto("Recuperar", "Recuperar", 38.sp)
                         Text(
-                            "Digita teu e-mail e a gente manda um link pra criar uma senha nova",
+                            "Informe seu e-mail para receber um link de redefinição de senha",
                             color = Papel.textoSecundario,
                             fontSize = 14.sp,
                         )
-                        CampoTexto("E-mail", email, placeholder = "seuemail@unifor.br") { email = it }
+                        CampoTexto("E-mail", email, placeholder = "nome.sobrenome@unifor.br") { email = it }
                         erro?.let { CaixaErroAuth(it) }
                         PapelBotao(
                             if (ocupado) "Enviando..." else "Enviar link",
@@ -388,21 +388,21 @@ fun TelaRecuperarSenha(amb: Ambiente) {
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("Lembrou?", color = Papel.textoSecundario, fontSize = 13.sp)
+                            Text("Lembrou da senha?", color = Papel.textoSecundario, fontSize = 13.sp)
                             Spacer(modifier = Modifier.height(0.dp).padding(start = 6.dp))
-                            LinkAuth("Entra aqui") { amb.navegador.ir(Tela.ENTRAR) }
+                            LinkAuth("Acesse aqui") { amb.navegador.ir(Tela.ENTRAR) }
                         }
                     }
 
                     EtapaRecuperacao.ENVIADO -> {
-                        TituloMao("Olha teu e-mail", 38.sp)
+                        TituloMao("Verifique seu e-mail", 38.sp)
                         Text(
-                            "Se esse e-mail tiver conta, o link já está a caminho. Pode demorar um minutinho.",
+                            "Se houver conta associada a este e-mail, o link foi enviado. O recebimento pode levar alguns minutos.",
                             color = Papel.textoSecundario,
                             fontSize = 15.sp,
                         )
                         PapelBotao(
-                            "Voltar pro login",
+                            "Voltar para o login",
                             modifier = Modifier.fillMaxWidth(),
                             aoClicar = { amb.navegador.ir(Tela.ENTRAR) },
                             variante = VarianteBotao.TRANSPARENTE,
@@ -411,15 +411,15 @@ fun TelaRecuperarSenha(amb: Ambiente) {
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center,
                         ) {
-                            LinkSecundario("Já tenho o link") { etapa = EtapaRecuperacao.REDEFINIR }
+                            LinkSecundario("Já recebi o link") { etapa = EtapaRecuperacao.REDEFINIR }
                         }
                     }
 
                     EtapaRecuperacao.REDEFINIR -> {
                         Etiqueta("Link validado")
-                        MarcaTexto("Senha nova", "Senha nova", 38.sp)
+                        MarcaTexto("Nova senha", "Nova senha", 38.sp)
                         Text(
-                            "Escolhe uma senha forte pra proteger tua conta",
+                            "Defina uma senha forte para proteger sua conta",
                             color = Papel.textoSecundario,
                             fontSize = 14.sp,
                         )
@@ -463,7 +463,7 @@ fun TelaEstados(amb: Ambiente) {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Etiqueta("Folhas soltas")
+                Etiqueta("Componentes e estados")
                 MarcaTexto("Estados da interface", "Estados da interface", 38.sp)
             }
         }
@@ -488,7 +488,7 @@ fun TelaEstados(amb: Ambiente) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Folha("Anúncios · categoria vazia", Modifier.weight(1f)) {
-                    Text("Nenhum anúncio nessa categoria ainda.", color = Papel.tinta, fontSize = 15.sp)
+                    Text("Nenhum anúncio disponível nesta categoria.", color = Papel.tinta, fontSize = 15.sp)
                     PapelBotao(
                         "Seja o primeiro a anunciar",
                         modifier = Modifier.fillMaxWidth(),
@@ -497,7 +497,7 @@ fun TelaEstados(amb: Ambiente) {
                     )
                 }
                 Folha("Anúncios · nenhum publicado", Modifier.weight(1f)) {
-                    Text("Ainda não tem nenhum anúncio publicado.", color = Papel.tinta, fontSize = 15.sp)
+                    Text("Ainda não há anúncios publicados.", color = Papel.tinta, fontSize = 15.sp)
                     PapelBotao(
                         "Seja o primeiro a anunciar",
                         modifier = Modifier.fillMaxWidth(),
@@ -514,7 +514,7 @@ fun TelaEstados(amb: Ambiente) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Folha("Detalhe · anúncio não encontrado", Modifier.weight(1f)) {
-                    Text("Não achei esse anúncio. Pode já ter sido removido.", color = Papel.tinta, fontSize = 15.sp)
+                    Text("Anúncio não encontrado. Ele pode ter sido removido.", color = Papel.tinta, fontSize = 15.sp)
                     PapelBotao(
                         "Ver todos os anúncios",
                         modifier = Modifier.fillMaxWidth(),
@@ -523,7 +523,7 @@ fun TelaEstados(amb: Ambiente) {
                     )
                 }
                 Folha("Detalhe · sem contato", Modifier.weight(1f)) {
-                    CaixaTracejada("Quem anunciou não deixou contato pra esse item.")
+                    CaixaTracejada("O anunciante não informou um contato para este item.")
                 }
             }
         }
