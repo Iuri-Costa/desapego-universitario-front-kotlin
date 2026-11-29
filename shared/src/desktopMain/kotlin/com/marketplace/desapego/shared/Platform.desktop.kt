@@ -68,6 +68,5 @@ actual fun googleClientId(): String =
         .takeIf { it.isNotBlank() } ?: ""
 
 actual fun solicitarIdTokenGoogle(aoReceber: (String?) -> Unit) {
-    // O desktop não tem fluxo OAuth nativo neste cliente; o login continua disponível por senha.
     aoReceber(null)
 }

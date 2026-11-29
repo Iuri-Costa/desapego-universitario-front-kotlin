@@ -24,10 +24,8 @@ expect fun apiBaseUrlOverride(): String?
 
 expect fun urlImagemProxy(url: String): String
 
-/** Client ID OAuth configurado na plataforma; vazio desabilita o botão de login com Google. */
 expect fun googleClientId(): String
 
-/** Abre o fluxo do Google e devolve o ID token (ou null se cancelado/indisponível). */
 expect fun solicitarIdTokenGoogle(aoReceber: (String?) -> Unit)
 
 suspend fun entrarComGoogle(): String? = kotlin.coroutines.suspendCoroutine { continuacao ->
