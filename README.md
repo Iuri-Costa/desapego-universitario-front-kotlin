@@ -85,6 +85,8 @@ http://localhost:3000/?api=http%3A%2F%2Flocalhost%3A8080
 ```
 
 Chamadas diretas ao backend continuam exigindo a origem em `CORS_ALLOWED_ORIGINS`; o proxy não.
+Consultas `GET` públicas ficam em cache no edge por 30 segundos; as demais requisições são encaminhadas
+sem cache. O bundle omite mapas de código e usa `Cache-Control` imutável para os binários `.wasm`.
 
 ## Publicação na Cloudflare Pages
 
@@ -146,7 +148,8 @@ Validações:
 - Suporte web do Compose Multiplatform é Beta; pode haver mudanças de API entre versões.
 - Tokens em memória: ao fechar o app, é preciso entrar de novo.
 - Enums são enviados em maiúsculas e recebidos como `String`, seguindo a política de compatibilidade do backend.
-- Upload de imagem no console usa um PNG 1x1 de teste (não há seletor de arquivos comum entre as plataformas).
+- No navegador, "Escolher foto do PC" abre o seletor nativo; são aceitas imagens de até 5 MB, lidas em base64
+  e enviadas ao endpoint de imagens do anúncio. Nas demais plataformas o seletor ainda não está disponível.
 - Build Android validado com Android SDK (API 37 + Build-Tools 37). Defina `ANDROID_HOME` ou `sdk.dir` em
   `local.properties` (arquivo ignorado pelo git).
 - AGP 9.2 exige `android.builtInKotlin=false` e `android.newDsl=false` enquanto o módulo `shared` combina
