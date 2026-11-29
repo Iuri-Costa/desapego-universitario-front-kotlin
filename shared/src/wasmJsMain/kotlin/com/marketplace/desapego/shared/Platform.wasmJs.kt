@@ -2,6 +2,8 @@ package com.marketplace.desapego.shared
 
 import kotlinx.browser.document
 import kotlinx.browser.window
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 
@@ -41,7 +43,15 @@ private fun abrirSeletor(callback: (JsAny?) -> Unit): Unit = js(
     const entrada = document.createElement('input');
     entrada.type = 'file';
     entrada.accept = 'image/*';
-    entrada.onchange = () => callback(entrada.files && entrada.files[0] || null);
+    entrada.onchange = () => {
+        const arquivo = entrada.files && entrada.files[0] || null;
+        if (arquivo && (!arquivo.type.startsWith('image/') || arquivo.size > 5 * 1024 * 1024)) {
+            window.alert('Escolha uma imagem de até 5 MB.');
+            callback(null);
+            return;
+        }
+        callback(arquivo);
+    };
     entrada.click();
 }
 """,
@@ -55,25 +65,22 @@ private fun lerArquivo(arquivo: JsAny, callback: (String, String, String) -> Uni
     leitor.onload = () => callback(
         arquivo.name,
         arquivo.type || 'image/png',
-        Array.from(new Uint8Array(leitor.result)).join(',')
+        leitor.result || ''
     );
-    leitor.readAsArrayBuffer(arquivo);
+    leitor.readAsDataURL(arquivo);
 }
 """,
 )
 
-@OptIn(ExperimentalWasmJsInterop::class)
+@OptIn(ExperimentalWasmJsInterop::class, ExperimentalEncodingApi::class)
 actual fun escolherFoto(aoSelecionar: (ArquivoFoto?) -> Unit) {
     abrirSeletor { arquivo ->
         if (arquivo == null) {
             aoSelecionar(null)
         } else {
-            lerArquivo(arquivo) { nome, tipo, bytes ->
-                val conteudo = bytes
-                    .split(',')
-                    .filter { it.isNotBlank() }
-                    .map { it.toInt().toByte() }
-                    .toByteArray()
+            lerArquivo(arquivo) { nome, tipo, dados ->
+                val base64 = dados.substringAfter(',', "")
+                val conteudo = if (base64.isBlank()) ByteArray(0) else Base64.decode(base64)
                 aoSelecionar(ArquivoFoto(nome, conteudo, tipo))
             }
         }
