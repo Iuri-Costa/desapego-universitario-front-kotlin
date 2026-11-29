@@ -23,3 +23,12 @@ kotlin {
         }
     }
 }
+
+tasks.named("wasmJsBrowserDistribution") {
+    doLast {
+        fileTree(layout.buildDirectory.dir("dist/wasmJs/productionExecutable")) {
+            include("*.map")
+        }.forEach { it.delete() }
+    }
+}
+
