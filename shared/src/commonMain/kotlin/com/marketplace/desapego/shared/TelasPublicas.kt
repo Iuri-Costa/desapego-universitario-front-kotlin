@@ -442,7 +442,7 @@ private fun Estatisticas() {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Estatistica("180+", "itens já desapegados", Modifier.weight(1f))
+        Estatistica("180+", "itens negociados", Modifier.weight(1f))
         Estatistica("450+", "estudantes usando", Modifier.weight(1f))
         Estatistica(
             "R$ 12k",
