@@ -146,10 +146,10 @@ Validações:
 ## Observações
 
 - Suporte web do Compose Multiplatform é Beta; pode haver mudanças de API entre versões.
-- Tokens em memória: ao fechar o app, é preciso entrar de novo.
+- Tokens são restaurados do armazenamento local; ao fechar o app, a sessão é mantida até expirar ou ser encerrada.
 - Enums são enviados em maiúsculas e recebidos como `String`, seguindo a política de compatibilidade do backend.
-- No navegador, "Escolher foto do PC" abre o seletor nativo; são aceitas imagens de até 5 MB, lidas em base64
-  e enviadas ao endpoint de imagens do anúncio. Nas demais plataformas o seletor ainda não está disponível.
+- "Selecionar foto do computador" abre o seletor nativo no navegador e no Android; são aceitos JPEG, PNG e WebP
+  de até 2 MB, lidos em base64 e enviados ao endpoint de imagens do anúncio.
 - Build Android validado com Android SDK (API 37 + Build-Tools 37). Defina `ANDROID_HOME` ou `sdk.dir` em
   `local.properties` (arquivo ignorado pelo git).
 - AGP 9.2 exige `android.builtInKotlin=false` e `android.newDsl=false` enquanto o módulo `shared` combina
