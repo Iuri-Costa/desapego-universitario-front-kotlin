@@ -309,18 +309,12 @@ fun TelaImagens(amb: Ambiente) {
 
         items(imagens, key = { it.id }) { imagem ->
             PapelCartao(modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(84.dp)
-                        .clip(Formas.anuncio)
-                        .background(Papel.fotoFundo)
-                        .hachuraFoto()
-                        .border(2.dp, Papel.tinta, Formas.anuncio),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("Foto ${imagem.ordem}", color = Papel.textoSecundario, fontFamily = Tipografia.mono, fontSize = 12.sp)
-                }
+                FotoAnuncio(
+                    imagem.url,
+                    "Foto ${imagem.ordem} do anúncio",
+                    Modifier.fillMaxWidth().height(84.dp),
+                    vazio = "Foto ${imagem.ordem}",
+                )
                 Etiqueta("Ordem ${imagem.ordem}${if (imagem.capa) " · capa" else ""}")
                 Text(imagem.url, color = Papel.textoSecundario, fontFamily = Tipografia.mono, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

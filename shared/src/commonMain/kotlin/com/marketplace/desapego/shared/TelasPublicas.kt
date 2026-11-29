@@ -508,7 +508,7 @@ private fun GradeAnuncios(itens: List<AnuncioDto>, amb: Ambiente) {
 @Composable
 private fun CartaoAnuncio(anuncio: AnuncioDto, aoAbrir: () -> Unit) {
     PapelCartao(modifier = Modifier.clickable(onClick = aoAbrir)) {
-        CaixaFotoPlaceholder(140.dp)
+        FotoAnuncio(anuncio.imagem, anuncio.titulo, Modifier.fillMaxWidth().height(140.dp))
         PildulaCategoria(anuncio.categoria)
         Text(
             anuncio.titulo,
@@ -535,27 +535,6 @@ private fun CartaoAnuncio(anuncio: AnuncioDto, aoAbrir: () -> Unit) {
             fontSize = 17.sp,
         )
         PapelBotao(textoContato(anuncio.contato), variante = VarianteBotao.ACENTO) { aoAbrir() }
-    }
-}
-
-@Composable
-private fun CaixaFotoPlaceholder(altura: Dp) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(altura)
-            .clip(Formas.anuncio)
-            .background(Papel.fotoFundo)
-            .hachuraFoto()
-            .border(2.dp, Papel.tinta, Formas.anuncio),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            "Sem foto",
-            color = Papel.placeholder,
-            fontFamily = Tipografia.mono,
-            fontSize = 13.sp,
-        )
     }
 }
 
@@ -731,22 +710,7 @@ private fun ArtigoDetalhe(anuncio: AnuncioDto) {
             .sombra(5.dp, 6.dp, forma = Formas.cartao),
         sombra = false,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .clip(Formas.anuncio)
-                .background(Papel.fotoFundo)
-                .hachuraFoto()
-                .border(2.dp, Papel.tinta, Formas.anuncio),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                "Sem foto",
-                color = Papel.placeholder,
-                fontFamily = Tipografia.mono,
-                fontSize = 14.sp,
-            )
+        FotoAnuncio(anuncio.imagem, anuncio.titulo, Modifier.fillMaxWidth().height(220.dp)) {
             Box(
                 modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
                     .clip(Formas.pildula)

@@ -1048,7 +1048,13 @@ private fun MiniAnuncioPrivado(anuncio: AnuncioDto, amb: Ambiente, aoAtualizar: 
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CaixaFotoSimples(modifier = Modifier.size(84.dp, 64.dp))
+            FotoAnuncio(
+                anuncio.imagem,
+                anuncio.titulo,
+                Modifier.size(84.dp, 64.dp),
+                forma = Formas.mini,
+                espessuraBorda = 1.dp,
+            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1057,7 +1063,7 @@ private fun MiniAnuncioPrivado(anuncio: AnuncioDto, amb: Ambiente, aoAtualizar: 
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Sem foto", color = Papel.textoSecundario, fontSize = 11.sp)
+                    Text(anuncio.categoria.ifBlank { "Outros" }, color = Papel.textoSecundario, fontSize = 11.sp)
                     PildulaPrivada(
                         texto = estado.texto,
                         fundo = estado.fundo,
@@ -1129,7 +1135,7 @@ private fun CartaoFavoritoPrivado(
     PapelCartao(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CaixaFotoSimples(modifier = Modifier.fillMaxWidth().height(120.dp))
+                FotoAnuncio(anuncio.imagem, anuncio.titulo, Modifier.fillMaxWidth().height(120.dp))
                 PildulaPrivada(
                     texto = anuncio.categoria.ifBlank { "Outros" },
                     fundo = Papel.azul,
