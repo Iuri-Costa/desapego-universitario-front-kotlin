@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 
-/** Resolve URLs relativas devolvidas pelo storage local contra a base da API. */
 fun urlImagemApi(url: String?): String? {
     val endereco = url?.trim()?.takeIf { it.isNotBlank() } ?: return null
     if (endereco.startsWith("http://", true) || endereco.startsWith("https://", true) || endereco.startsWith("data:", true)) {
@@ -28,10 +27,6 @@ fun urlImagemApi(url: String?): String? {
     return "$base$endereco"
 }
 
-/**
- * Foto do anúncio com fallback para o placeholder. [sobrepor] permite desenhar etiquetas
- * (categoria, capa etc.) em cima da imagem sem perder o enquadramento.
- */
 @Composable
 fun FotoAnuncio(
     url: String?,
