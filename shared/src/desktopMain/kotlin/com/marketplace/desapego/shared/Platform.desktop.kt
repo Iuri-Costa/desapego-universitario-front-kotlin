@@ -60,3 +60,12 @@ actual val appVersion: String =
 actual fun apiBaseUrlOverride(): String? =
     (System.getenv("DESAPEGO_API_URL") ?: System.getProperty("desapego.api.url"))
         ?.takeIf { it.isNotBlank() }
+
+actual fun googleClientId(): String =
+    (System.getenv("GOOGLE_CLIENT_ID") ?: System.getProperty("desapego.google.client.id") ?: "")
+        .takeIf { it.isNotBlank() } ?: ""
+
+actual fun solicitarIdTokenGoogle(aoReceber: (String?) -> Unit) {
+    // O desktop não tem fluxo OAuth nativo neste cliente; o login continua disponível por senha.
+    aoReceber(null)
+}
