@@ -1,13 +1,7 @@
 package com.marketplace.desapego.shared
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -176,27 +170,12 @@ fun App() {
             }
         },
     ) { preenchimento ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(preenchimento),
         ) {
-            AnimatedContent(
-                targetState = telaAtual,
-                transitionSpec = {
-                    val avancando = targetState.ordinal >= initialState.ordinal
-                    (fadeIn(animationSpec = tween(200)) + slideInHorizontally(
-                        animationSpec = tween(200),
-                        initialOffsetX = { largura -> if (avancando) largura / 12 else -largura / 12 },
-                    )) togetherWith (fadeOut(animationSpec = tween(120)) + slideOutHorizontally(
-                        animationSpec = tween(120),
-                        targetOffsetX = { largura -> if (avancando) -largura / 16 else largura / 16 },
-                    ))
-                },
-                label = "transicao-tela",
-            ) { tela ->
-                Conteudo(ambiente, tela)
-            }
+            Conteudo(ambiente, telaAtual)
         }
     }
 }
