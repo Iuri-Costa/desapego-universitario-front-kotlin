@@ -194,38 +194,6 @@ data class FavoritoDto(
 )
 
 @Serializable
-data class MensagemRequestDto(
-    val conteudo: String,
-    val destinatarioId: String? = null,
-)
-
-@Serializable
-data class MensagemDto(
-    val id: String = "",
-    val anuncioId: String = "",
-    val remetenteId: String = "",
-    val remetenteNome: String = "",
-    val destinatarioId: String = "",
-    val conteudo: String = "",
-    val criadoEm: String = "",
-    val lidaEm: String? = null,
-)
-
-@Serializable
-data class ConversaDto(
-    val anuncioId: String = "",
-    val anuncioTitulo: String = "",
-    val anuncioStatus: String = "",
-    val compradorId: String = "",
-    val vendedorId: String? = null,
-    val outroUsuarioId: String = "",
-    val outroUsuarioNome: String = "",
-    val ultimaMensagem: String = "",
-    val ultimaMensagemEm: String = "",
-    val mensagensNaoLidas: Long = 0,
-)
-
-@Serializable
 data class ReservaDto(
     val id: String = "",
     val anuncioId: String = "",

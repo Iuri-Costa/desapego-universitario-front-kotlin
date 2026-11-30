@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -310,7 +311,7 @@ fun TelaDetalheAnuncio(amb: Ambiente) {
 
         atual?.let { detalhe ->
             item { ArtigoDetalhe(detalhe) }
-            item { ContatoDetalhe(amb, detalhe) }
+            item { ContatoDetalhe(detalhe) }
             item { BilheteEntrega() }
         }
     }
@@ -534,7 +535,7 @@ private fun CartaoAnuncio(anuncio: AnuncioDto, aoAbrir: () -> Unit) {
             fontWeight = FontWeight.Bold,
             fontSize = 17.sp,
         )
-        PapelBotao(textoContato(anuncio.contato), variante = VarianteBotao.ACENTO) { aoAbrir() }
+        PapelBotao("Ver anúncio", variante = VarianteBotao.ACENTO) { aoAbrir() }
     }
 }
 
@@ -740,15 +741,33 @@ private fun ArtigoDetalhe(anuncio: AnuncioDto) {
 }
 
 @Composable
-private fun ContatoDetalhe(amb: Ambiente, anuncio: AnuncioDto) {
+private fun ContatoDetalhe(anuncio: AnuncioDto) {
     val contato = anuncio.contato?.takeIf { it.isNotBlank() }
+    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (contato != null) {
-            PapelBotao(textoContato(contato), variante = VarianteBotao.ACENTO) {
-                amb.navegador.ir(if (amb.logado) Tela.CONVERSA else Tela.ENTRAR)
+            PapelCartao(modifier = Modifier.fillMaxWidth()) {
+                Etiqueta("Contato do anunciante")
+                Text(
+                    contato,
+                    color = Papel.tinta,
+                    fontFamily = Tipografia.mono,
+                    fontSize = 18.sp,
+                )
+                Text(
+                    "Combine a retirada e o pagamento diretamente com o anunciante.",
+                    color = Papel.textoSecundario,
+                    fontSize = 14.sp,
+                )
+                val link = linkContato(contato)
+                if (link != null) {
+                    PapelBotao(textoContato(contato), variante = VarianteBotao.ACENTO) {
+                        uriHandler.openUri(link)
+                    }
+                }
             }
         } else {
             Column(
@@ -815,12 +834,21 @@ private fun Modifier.bordaTracejada(): Modifier = drawBehind {
 }
 
 private fun textoContato(contato: String?): String {
-    val valor = contato?.trim().orEmpty()
-    return if (valor.contains("@") || valor.isBlank()) {
-        "Enviar e-mail"
-    } else {
-        "Abrir WhatsApp"
+    val link = linkContato(contato?.trim().orEmpty())
+    return when {
+        link?.startsWith("mailto:") == true -> "Enviar e-mail"
+        link != null -> "Abrir WhatsApp"
+        else -> "Ver contato"
     }
+}
+
+private fun linkContato(contato: String): String? {
+    val valor = contato.trim()
+    if (valor.isEmpty()) return null
+    val email = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+    if (email.matches(valor)) return "mailto:$valor"
+    val digitos = valor.filter(Char::isDigit)
+    return if (digitos.length >= 8) "https://wa.me/$digitos" else null
 }
 
 private fun rotuloCategoria(categoria: String): String {

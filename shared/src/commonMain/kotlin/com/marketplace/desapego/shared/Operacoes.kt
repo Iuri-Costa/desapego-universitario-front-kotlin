@@ -181,7 +181,7 @@ object CatalogoOperacoes {
                                 categoria = p.v("categoria"), descricao = p.opcional("descricao"),
                                 tipo = p.opcional("tipo"), condicao = p.opcional("condicao"),
                                 campus = p.opcional("campus"), localRetirada = p.opcional("localRetirada"),
-                                contato = p.opcional("contato"),
+                                contato = p.v("contato"),
                             ),
                         ),
                     )
@@ -195,7 +195,7 @@ object CatalogoOperacoes {
                                 categoria = p.v("categoria"), descricao = p.opcional("descricao"),
                                 tipo = p.opcional("tipo"), condicao = p.opcional("condicao"),
                                 campus = p.opcional("campus"), localRetirada = p.opcional("localRetirada"),
-                                contato = p.opcional("contato"),
+                                contato = p.v("contato"),
                             ),
                         ),
                     )
@@ -209,7 +209,7 @@ object CatalogoOperacoes {
                                 categoria = p.opcional("categoria"), descricao = p.opcional("descricao"),
                                 tipo = p.opcional("tipo"), condicao = p.opcional("condicao"),
                                 campus = p.opcional("campus"), localRetirada = p.opcional("localRetirada"),
-                                contato = p.opcional("contato"),
+                                contato = p.v("contato"),
                             ),
                         ),
                     )
@@ -245,23 +245,6 @@ object CatalogoOperacoes {
                 },
                 Operacao("Meus favoritos", "GET /api/v1/usuarios/me/favoritos", camposPaginacao()) { p ->
                     formatar(meusFavoritos(p.numero("page"), p.numero("size", 20)))
-                },
-            ),
-        ),
-        SecaoOperacoes(
-            "Mensagens",
-            listOf(
-                Operacao(
-                    "Enviar mensagem", "POST /api/v1/anuncios/{id}/mensagens · exige reserva",
-                    listOf(campoId(), campo("conteudo", "conteúdo"), campo("destinatarioId", "destinatarioId (opcional)")),
-                ) { p -> formatar(enviarMensagem(p.v("id"), p.v("conteudo"), p.opcional("destinatarioId"))) },
-                Operacao(
-                    "Histórico da conversa", "GET /api/v1/anuncios/{id}/mensagens",
-                    listOf(campoId(), campo("compradorId", "compradorId (opcional)")),
-                ) { p -> formatar(mensagens(p.v("id"), p.opcional("compradorId"))) },
-                Operacao("Conversas", "GET /api/v1/mensagens/conversas") { formatar(conversas()) },
-                Operacao("Marcar como lida", "PATCH /api/v1/mensagens/{id}/lida", listOf(campoId())) { p ->
-                    formatar(marcarMensagemLida(p.v("id")))
                 },
             ),
         ),

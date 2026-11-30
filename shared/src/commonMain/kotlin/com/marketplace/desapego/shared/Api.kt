@@ -385,26 +385,6 @@ class Api(
         }
 
 
-    suspend fun enviarMensagem(
-        anuncioId: String,
-        conteudo: String,
-        destinatarioId: String? = null,
-    ): MensagemDto = chamarJson(v1("/anuncios/${anuncioId.trim()}/mensagens"), HttpMethod.Post) {
-        corpoJson(MensagemRequestDto(conteudo, destinatarioId?.takeIf { it.isNotBlank() }))
-    }
-
-    suspend fun mensagens(anuncioId: String, compradorId: String? = null): List<MensagemDto> =
-        chamarJson(v1("/anuncios/${anuncioId.trim()}/mensagens"), HttpMethod.Get) {
-            param("compradorId", compradorId)
-        }
-
-    suspend fun conversas(): List<ConversaDto> = chamarJson(v1("/mensagens/conversas"), HttpMethod.Get)
-
-    suspend fun marcarMensagemLida(id: String): MensagemDto = chamarJson(
-        v1("/mensagens/${id.trim()}/lida"), HttpMethod.Patch,
-    )
-
-
     suspend fun reservar(anuncioId: String): AnuncioDto = chamarJson(
         v1("/anuncios/${anuncioId.trim()}/reserva"), HttpMethod.Post,
     )

@@ -45,6 +45,7 @@ fun TelaAnunciar(amb: Ambiente) {
     var descricao by remember { mutableStateOf("") }
     var foto by remember { mutableStateOf("") }
     var fotoArquivo by remember { mutableStateOf<ArquivoFoto?>(null) }
+    var temFotoExistente by remember { mutableStateOf(false) }
     var contato by remember { mutableStateOf("") }
     var tipo by remember { mutableStateOf(EnumsApi.TIPOS.first()) }
     var condicao by remember { mutableStateOf(EnumsApi.CONDICOES.first()) }
@@ -68,6 +69,7 @@ fun TelaAnunciar(amb: Ambiente) {
             categoria = anuncio.categoria.ifBlank { EnumsApi.CATEGORIAS.first() }
             descricao = anuncio.descricao.orEmpty()
             foto = anuncio.imagem.orEmpty()
+            temFotoExistente = anuncio.imagens.isNotEmpty() || anuncio.imagem?.isNotBlank() == true
             contato = anuncio.contato.orEmpty()
             tipo = anuncio.tipo.ifBlank { EnumsApi.TIPOS.first() }
             condicao = anuncio.condicao.ifBlank { EnumsApi.CONDICOES.first() }
@@ -79,6 +81,11 @@ fun TelaAnunciar(amb: Ambiente) {
             carregando = false
         }
     }
+
+    val podePublicar = titulo.isNotBlank() &&
+        precoDigitado(preco) != null &&
+        contato.isNotBlank() &&
+        (fotoArquivo != null || temFotoExistente)
 
     fun dto() = AnuncioRequestDto(
         titulo = titulo.trim(),
@@ -132,9 +139,12 @@ fun TelaAnunciar(amb: Ambiente) {
                     fontFamily = Tipografia.mono,
                     fontSize = 13.sp,
                 )
-                CampoTexto("URL da foto (opcional)", foto, placeholder = "https://...") { foto = it }
+                if (temFotoExistente && fotoArquivo == null) {
+                    Text("Foto atual: $foto", color = Papel.textoSecundario, fontSize = 13.sp)
+                }
                 PapelBotao(
-                    fotoArquivo?.nome?.let { "Foto selecionada: $it" } ?: "Selecionar foto do computador",
+                    fotoArquivo?.nome?.let { "Foto selecionada: $it" }
+                        ?: if (temFotoExistente) "Trocar foto" else "Selecionar foto (obrigatória)",
                     modifier = Modifier.fillMaxWidth(),
                     aoClicar = {
                         escolherFoto { arquivo ->
@@ -178,6 +188,13 @@ fun TelaAnunciar(amb: Ambiente) {
                 if (carregando) Carregando("Carregando os dados do anúncio...")
                 erro?.let { CaixaErroAnuncio(it) }
                 aviso?.let { Text(it, color = Papel.destaque, fontSize = 13.sp) }
+                if (!podePublicar) {
+                    Text(
+                        "Preencha título, preço e contato, e selecione uma foto para publicar.",
+                        color = Papel.textoSecundario,
+                        fontSize = 12.sp,
+                    )
+                }
                 PapelBotao(
                     if (ocupado) "Publicando..." else "Publicar anúncio",
                     modifier = Modifier.fillMaxWidth(),
@@ -187,7 +204,8 @@ fun TelaAnunciar(amb: Ambiente) {
                             erro = null
                             aviso = null
                             try {
-                                val salvo = if (id.isBlank()) {
+                                val novaPublicacao = id.isBlank()
+                                val salvo = if (novaPublicacao) {
                                     amb.api.criarAnuncio(dto())
                                 } else {
                                     amb.api.atualizarAnuncio(id, dto())
@@ -195,7 +213,7 @@ fun TelaAnunciar(amb: Ambiente) {
                                 amb.aoSelecionarAnuncio(salvo.id)
                                 val arquivo = fotoArquivo
                                 if (arquivo == null) {
-                                    aviso = "Anúncio registrado com o identificador ${salvo.id}."
+                                    aviso = "Anúncio atualizado com o identificador ${salvo.id}."
                                 } else {
                                     try {
                                         amb.api.enviarImagem(
@@ -206,7 +224,10 @@ fun TelaAnunciar(amb: Ambiente) {
                                         )
                                         aviso = "Anúncio publicado com a foto ${arquivo.nome}."
                                     } catch (e: Exception) {
-                                        aviso = "Anúncio publicado, mas a foto não foi enviada: ${e.message ?: "tente novamente"}."
+                                        if (novaPublicacao) {
+                                            runCatching { amb.api.excluirAnuncio(salvo.id) }
+                                        }
+                                        erro = "Não foi possível enviar a foto: ${e.message ?: "tente novamente"}."
                                     }
                                 }
                             } catch (e: Exception) {
@@ -216,7 +237,7 @@ fun TelaAnunciar(amb: Ambiente) {
                             }
                         }
                     },
-                    habilitado = !ocupado && titulo.isNotBlank() && precoDigitado(preco) != null,
+                    habilitado = !ocupado && podePublicar,
                     variante = VarianteBotao.ACENTO,
                 )
                 if (id.isNotBlank()) {

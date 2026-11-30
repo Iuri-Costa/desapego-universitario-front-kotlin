@@ -59,7 +59,6 @@ object Papel {
     val placeholder = Color(0xFF5B5E67)
     val erro = Color(0xFFB3261E)
     val fundoErro = Color(0xFFFFF4F2)
-    val conversaAtiva = Color(0xFFFFF6C9)
     val edicao = Color(0xFFFFFBE6)
     val fotoFundo = Color(0xFFE8F0FB)
     val faixaEscura = Color(0xFF2B2D33)

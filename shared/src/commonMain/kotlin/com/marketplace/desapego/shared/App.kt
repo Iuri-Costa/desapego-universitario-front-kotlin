@@ -46,7 +46,6 @@ private val TELAS_PUBLICAS = setOf(
 private fun simbolo(tela: Tela): String = when (tela) {
     Tela.LANDING -> "⌂"
     Tela.ANUNCIOS -> "▤"
-    Tela.MENSAGENS -> "✉"
     Tela.RESERVAS -> "▣"
     Tela.PERFIL -> "◉"
     else -> "•"
@@ -60,7 +59,6 @@ fun App() {
     var logado by remember { mutableStateOf(api.logado) }
     var nomeUsuario by remember { mutableStateOf("") }
     var anuncioId by remember { mutableStateOf("") }
-    var conversa by remember { mutableStateOf<ConversaDto?>(null) }
     var usuarioId by remember { mutableStateOf("") }
     var versaoSessao by remember { mutableIntStateOf(0) }
     var versaoResumo by remember { mutableIntStateOf(0) }
@@ -91,10 +89,8 @@ fun App() {
         logado = logado,
         nomeUsuario = nomeUsuario,
         anuncioId = anuncioId,
-        conversa = conversa,
         usuarioId = usuarioId,
         aoSelecionarAnuncio = { anuncioId = it },
-        aoSelecionarConversa = { conversa = it },
         aoSelecionarUsuario = { usuarioId = it },
         aoMudarSessao = {
             val agoraLogado = api.logado
@@ -199,8 +195,6 @@ private fun Conteudo(amb: Ambiente, tela: Tela) {
         Tela.RECUPERAR_SENHA -> TelaRecuperarSenha(amb)
         Tela.PERFIL -> TelaPerfil(amb)
         Tela.FAVORITOS -> TelaFavoritos(amb)
-        Tela.MENSAGENS -> TelaMensagens(amb)
-        Tela.CONVERSA -> TelaConversa(amb)
         Tela.RESERVAS -> TelaReservas(amb)
         Tela.NOTIFICACOES -> TelaNotificacoes(amb)
         Tela.DENUNCIAS -> TelaDenuncias(amb)
@@ -222,7 +216,7 @@ private fun TelaRequerLogin(amb: Ambiente) {
             Etiqueta("Acesso protegido")
             TituloMao("Acesse para continuar", 38.sp)
             Text(
-                "Esta área reúne seus anúncios, mensagens e reservas.",
+                "Esta área reúne seus anúncios e reservas.",
                 color = Papel.textoSecundario,
                 fontSize = 15.sp,
             )

@@ -13,8 +13,6 @@ enum class Tela {
     RECUPERAR_SENHA,
     PERFIL,
     FAVORITOS,
-    MENSAGENS,
-    CONVERSA,
     RESERVAS,
     NOTIFICACOES,
     DENUNCIAS,
@@ -37,8 +35,6 @@ enum class Tela {
             RECUPERAR_SENHA -> "Recuperar senha"
             PERFIL -> "Perfil"
             FAVORITOS -> "Favoritos"
-            MENSAGENS -> "Mensagens"
-            CONVERSA -> "Conversa"
             RESERVAS -> "Reservas"
             NOTIFICACOES -> "Avisos"
             DENUNCIAS -> "Denúncias"
@@ -53,7 +49,6 @@ enum class Tela {
     val destinoRaiz: Tela
         get() = when (this) {
             DETALHE -> ANUNCIOS
-            CONVERSA -> MENSAGENS
             ENTRAR, CRIAR_CONTA, VERIFICAR_EMAIL, RECUPERAR_SENHA, ESTADOS -> LANDING
             ANUNCIAR, AVALIACOES, IMAGENS -> PERFIL
             FAVORITOS, NOTIFICACOES, DENUNCIAS, ADMIN, STATUS, OPERACOES -> PERFIL
@@ -64,7 +59,7 @@ enum class Tela {
         get() = this in TOP_LEVEL
 
     companion object {
-        val TOP_LEVEL = setOf(LANDING, ANUNCIOS, MENSAGENS, RESERVAS, PERFIL)
+        val TOP_LEVEL = setOf(LANDING, ANUNCIOS, RESERVAS, PERFIL)
         val EXTRAS = listOf(
             FAVORITOS, NOTIFICACOES, DENUNCIAS, ADMIN, AVALIACOES,
             IMAGENS, ESTADOS, STATUS, OPERACOES,

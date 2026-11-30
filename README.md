@@ -10,14 +10,14 @@ Cliente Kotlin/Compose único para **Android**, **Desktop (JVM)** e **Web (Kotli
 - **Perfil:** consulta e atualização, anúncios do usuário.
 - **Anúncios:** criação, busca com filtros/ordenação, detalhe, categoria, PUT/PATCH/DELETE, imagens (upload, listagem, capa, remoção).
 - **Favoritos:** favoritar, desfavoritar, listar favoritos.
-- **Mensagens:** envio, histórico da conversa, conversas, marcar como lida.
+- **Contato:** foto e contato obrigatórios no anúncio; a negociação acontece fora do app.
 - **Negociações:** reserva, consulta/histórico/cancelamento, conclusão, avaliações.
 - **Denúncias:** registrar, acompanhar, detalhar; moderação administrativa.
 - **Notificações:** listagem, contador de não lidas, marcar como lida, registrar/remover dispositivo FCM.
 - **Administração:** moderar/remover anúncio, listar/resolver denúncias.
 
 A UI apresenta landing, vitrine de anúncios, detalhe do item, ingresso, cadastro, verificação de e-mail,
-recuperação de senha, publicação e edição de anúncios, perfil, favoritos, mensagens, reservas,
+recuperação de senha, publicação e edição de anúncios, perfil, favoritos, reservas,
 notificações, avaliações, denúncias, administração, estado da API, estados visuais e um console com
 todas as operações do cliente. O estilo usa caderno rulado, tipografia direta e ações em papel.
 Tokens são persistidos por plataforma (Web: `localStorage`; Android: `SharedPreferences`; Desktop: `Preferences`)
