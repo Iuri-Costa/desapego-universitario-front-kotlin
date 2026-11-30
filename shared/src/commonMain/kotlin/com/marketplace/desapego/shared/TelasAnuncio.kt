@@ -144,7 +144,7 @@ fun TelaAnunciar(amb: Ambiente) {
                 }
                 PapelBotao(
                     fotoArquivo?.nome?.let { "Foto selecionada: $it" }
-                        ?: if (temFotoExistente) "Trocar foto" else "Selecionar foto (obrigatória)",
+                        ?: if (temFotoExistente) "Adicionar foto" else "Selecionar foto (obrigatória)",
                     modifier = Modifier.fillMaxWidth(),
                     aoClicar = {
                         escolherFoto { arquivo ->
@@ -356,20 +356,29 @@ fun TelaImagens(amb: Ambiente) {
                             variante = VarianteBotao.VERDE,
                         )
                     }
-                    PapelBotao(
-                        "Excluir",
-                        aoClicar = {
-                            escopo.launch {
-                                try {
-                                    amb.api.excluirImagem(id, imagem.id)
-                                    aviso = "Imagem excluída do anúncio."
-                                    atualizar++
-                                } catch (e: Exception) {
-                                    erro = e.message ?: "Não foi possível excluir a imagem."
+                    if (imagens.size > 1) {
+                        PapelBotao(
+                            "Excluir",
+                            aoClicar = {
+                                escopo.launch {
+                                    try {
+                                        amb.api.excluirImagem(id, imagem.id)
+                                        aviso = "Imagem excluída do anúncio."
+                                        atualizar++
+                                    } catch (e: Exception) {
+                                        erro = e.message ?: "Não foi possível excluir a imagem."
+                                    }
                                 }
-                            }
-                        },
-                        variante = VarianteBotao.ERRO,
+                            },
+                            variante = VarianteBotao.ERRO,
+                        )
+                    }
+                }
+                if (imagens.size == 1) {
+                    Text(
+                        "O anúncio precisa de ao menos uma foto. Envie outra imagem antes de excluir esta.",
+                        color = Papel.textoSecundario,
+                        fontSize = 12.sp,
                     )
                 }
             }
