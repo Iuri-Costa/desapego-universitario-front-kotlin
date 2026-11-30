@@ -60,11 +60,6 @@ data class LoginRequestDto(
 )
 
 @Serializable
-data class GoogleLoginRequestDto(
-    val idToken: String,
-)
-
-@Serializable
 data class RefreshRequestDto(
     val refreshToken: String,
 )

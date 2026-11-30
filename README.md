@@ -6,7 +6,7 @@ Cliente Kotlin/Compose único para **Android**, **Desktop (JVM)** e **Web (Kotli
 ## O que o app faz
 
 - **Infra:** `/healthz`, `/actuator/health`, `/actuator/info`, `/actuator/metrics`, contrato OpenAPI.
-- **Autenticação:** login (senha ou Google), refresh, logout, cadastro, verificação/reenvio de e-mail, recuperação e redefinição de senha.
+- **Autenticação:** login (senha), refresh, logout, cadastro, verificação/reenvio de e-mail, recuperação e redefinição de senha.
 - **Perfil:** consulta e atualização, anúncios do usuário.
 - **Anúncios:** criação, busca com filtros/ordenação, detalhe, categoria, PUT/PATCH/DELETE, imagens (upload, listagem, capa, remoção).
 - **Favoritos:** favoritar, desfavoritar, listar favoritos.
@@ -88,35 +88,6 @@ http://localhost:3000/?api=http%3A%2F%2Flocalhost%3A8080
 Chamadas diretas ao backend continuam exigindo a origem em `CORS_ALLOWED_ORIGINS`; o proxy não.
 Consultas `GET` públicas ficam em cache no edge por 30 segundos; as demais requisições são encaminhadas
 sem cache. O bundle omite mapas de código e usa `Cache-Control` imutável para os binários `.wasm`.
-
-## Login com Google
-
-O botão **Entrar com Google** aparece somente quando há Client ID configurado. O fluxo termina no
-backend (`POST /api/v1/auth/google`), que valida o ID token e emite os tokens do app; contas novas
-são criadas apenas para e-mails institucionais aceitos pelo backend.
-
-- **Backend:** defina `GOOGLE_CLIENT_IDS` (ou `GOOGLE_CLIENT_ID`) com os Client IDs Web e/ou Android
-  aceitos. Sem isso, o endpoint responde `401`.
-- **Web (Wasm):** adicione a meta tag em `webApp/src/wasmJsMain/resources/index.html`:
-
-  ```html
-  <meta name="google-client-id" content="SEU_CLIENT_ID_WEB.apps.googleusercontent.com">
-  ```
-
-  Também é possível passar `?google=SEU_CLIENT_ID_WEB...` na URL. Cadastre no Console do Google a URI
-  de redirecionamento `https://<seu-dominio>/google-callback.html` (no dev:
-  `http://localhost:3000/google-callback.html`). A página `google-callback.html` devolve o ID token
-  à janela principal por `postMessage`, validando `state` e `nonce`.
-- **Android:** informe o Client ID Android (tipo *Android*) na compilação:
-
-  ```bash
-  ./gradlew :androidApp:assembleDebug -Pdesapego.google.client.id=SEU_CLIENT_ID_ANDROID
-  # ou
-  GOOGLE_CLIENT_ID=SEU_CLIENT_ID_ANDROID ./gradlew :androidApp:assembleDebug
-  ```
-
-  Registre a fingerprint SHA-1 do app no mesmo cliente OAuth do Console do Google.
-- **Desktop:** sem fluxo OAuth nativo; o login continua disponível por senha.
 
 ## Publicação na Cloudflare Pages
 

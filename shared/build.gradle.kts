@@ -5,10 +5,6 @@ val apiUrl = (findProperty("desapego.api.url") as? String?)
     ?: System.getenv("DESAPEGO_API_URL")
     ?: "https://desapego-universitario-be.onrender.com"
 val apiUrlLiteral = apiUrl.replace("\\", "\\\\").replace("\"", "\\\"")
-val googleClientId = (findProperty("desapego.google.client.id") as? String?)
-    ?: System.getenv("GOOGLE_CLIENT_ID")
-    ?: ""
-val googleClientIdLiteral = googleClientId.replace("\\", "\\\\").replace("\"", "\\\"")
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -49,10 +45,6 @@ kotlin {
             implementation(libs.coil.network.ktor3)
         }
 
-        androidMain.dependencies {
-            implementation("com.google.android.gms:play-services-auth:21.6.0")
-        }
-
         wasmJsMain.dependencies {
             implementation(libs.kotlinx.browser)
         }
@@ -75,7 +67,6 @@ android {
             "\"${providers.gradleProperty("appVersion").get()}\"",
         )
         buildConfigField("String", "API_BASE_URL", "\"$apiUrlLiteral\"")
-        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientIdLiteral\"")
     }
 
     compileOptions {

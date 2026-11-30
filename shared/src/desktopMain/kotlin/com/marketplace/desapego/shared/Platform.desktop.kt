@@ -62,11 +62,3 @@ actual fun apiBaseUrlOverride(): String? =
         ?.takeIf { it.isNotBlank() }
 
 actual fun urlImagemProxy(url: String): String = url
-
-actual fun googleClientId(): String =
-    (System.getenv("GOOGLE_CLIENT_ID") ?: System.getProperty("desapego.google.client.id") ?: "")
-        .takeIf { it.isNotBlank() } ?: ""
-
-actual fun solicitarIdTokenGoogle(aoReceber: (String?) -> Unit) {
-    aoReceber(null)
-}

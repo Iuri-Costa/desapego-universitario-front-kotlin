@@ -1,14 +1,9 @@
 package com.marketplace.desapego.shared
 
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
-import com.google.android.gms.auth.api.identity.GetSignInIntentRequest
-import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.common.api.ApiException
 import com.marketplace.desapego.shared.BuildConfig
 
 private const val PREFERENCIAS_SESSAO = "desapego_sessao"
@@ -91,50 +86,3 @@ actual val appVersion: String = BuildConfig.APP_VERSION
 actual fun apiBaseUrlOverride(): String? = BuildConfig.API_BASE_URL.takeIf { it.isNotBlank() }
 
 actual fun urlImagemProxy(url: String): String = url
-
-actual fun googleClientId(): String = BuildConfig.GOOGLE_CLIENT_ID
-
-private var pendenteGoogle: ((String?) -> Unit)? = null
-private var lancadorGoogle: ((PendingIntent) -> Unit)? = null
-
-fun registrarLoginGoogle(lancador: (PendingIntent) -> Unit) {
-    lancadorGoogle = lancador
-}
-
-actual fun solicitarIdTokenGoogle(aoReceber: (String?) -> Unit) {
-    val cliente = googleClientId()
-    val lancador = lancadorGoogle
-    if (cliente.isBlank() || !::contextoAplicativo.isInitialized || lancador == null) {
-        aoReceber(null)
-        return
-    }
-    pendenteGoogle = aoReceber
-    try {
-        val requisicao = GetSignInIntentRequest.builder().setServerClientId(cliente).build()
-        Identity.getSignInClient(contextoAplicativo)
-            .getSignInIntent(requisicao)
-            .addOnSuccessListener { intent -> lancador(intent) }
-            .addOnFailureListener {
-                pendenteGoogle = null
-                aoReceber(null)
-            }
-    } catch (_: Exception) {
-        pendenteGoogle = null
-        aoReceber(null)
-    }
-}
-
-fun entregarResultadoGoogle(intent: Intent?) {
-    val resposta = pendenteGoogle
-    pendenteGoogle = null
-    if (intent == null || !::contextoAplicativo.isInitialized) {
-        resposta?.invoke(null)
-        return
-    }
-    try {
-        val credencial = Identity.getSignInClient(contextoAplicativo).getSignInCredentialFromIntent(intent)
-        resposta?.invoke(credencial.googleIdToken)
-    } catch (_: ApiException) {
-        resposta?.invoke(null)
-    }
-}
