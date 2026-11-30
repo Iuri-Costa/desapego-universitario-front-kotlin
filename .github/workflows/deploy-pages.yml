@@ -40,11 +40,26 @@ jobs:
       - name: Build web
         run: ./gradlew :webApp:wasmJsBrowserDistribution --no-daemon
 
+      - name: Verificar credenciais Cloudflare
+        id: cloudflare
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "disponivel=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secrets da Cloudflare ausentes; deploy ignorado."
+            exit 0
+          fi
+          if npx --yes wrangler@4.168.0 whoami > /dev/null 2>&1; then
+            echo "disponivel=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "disponivel=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CLOUDFLARE_API_TOKEN inválido ou expirado; deploy ignorado. Atualize o secret para retomar os deploys automáticos."
+          fi
+
       - name: Create project
-        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        if: steps.cloudflare.outputs.disponivel == 'true'
         continue-on-error: true
         run: npx --yes wrangler@4.168.0 pages project create desapego-universitario-front --production-branch=main
 
       - name: Deploy
-        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        if: steps.cloudflare.outputs.disponivel == 'true'
         run: npx --yes wrangler@4.168.0 pages deploy webApp/build/dist/wasmJs/productionExecutable --project-name=desapego-universitario-front --branch=main

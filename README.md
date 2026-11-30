@@ -103,7 +103,10 @@ Antes do primeiro deploy, cadastre dois secrets no repositório (`Settings → S
 | `CLOUDFLARE_API_TOKEN` | `My Profile → API Tokens`, com permissão `Account:Cloudflare Pages:Edit` |
 
 O token precisa de acesso à conta que hospeda o projeto. O workflow cria o projeto caso ele não exista
-e usa `--branch=main` como deployment de produção.
+e usa `--branch=main` como deployment de produção. Antes de publicar, ele valida as credenciais com
+`wrangler whoami`; se o token estiver ausente ou expirado, o build continua e o deploy é ignorado com
+um aviso no resumo da execução. Nesse caso, renove o `CLOUDFLARE_API_TOKEN` para retomar os deploys
+automáticos.
 
 Deploy manual, com as mesmas credenciais no ambiente:
 
@@ -113,6 +116,9 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
   npx --yes wrangler@4.168.0 pages deploy webApp/build/dist/wasmJs/productionExecutable \
   --project-name=desapego-universitario-front --branch=main
 ```
+
+Sem token de API, é possível autenticar pelo navegador com `npx --yes wrangler@4.168.0 login` e rodar
+o mesmo comando de deploy sem as variáveis `CLOUDFLARE_*`.
 
 O diretório `functions/proxy` na raiz é publicado junto com o bundle e precisa estar presente no
 comando de deploy. O arquivo `_headers` incluído no bundle garante o MIME `application/wasm` para
